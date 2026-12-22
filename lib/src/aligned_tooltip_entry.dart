@@ -46,7 +46,7 @@ class AlignedTooltipEntry extends StatefulWidget
     this.animatedTransitionBuilder =
         AlignedTooltipInterface.defaultAnimatedTransitionBuilder,
     this.backgroundColor,
-    this.textDirection = TextDirection.ltr,
+    this.textDirection,
     this.shadow,
     this.showWhenUnlinked = false,
     this.scrollController,
@@ -138,7 +138,7 @@ class AlignedTooltipEntry extends StatefulWidget
   final Color? backgroundColor;
 
   @override
-  final TextDirection textDirection;
+  final TextDirection? textDirection;
 
   @override
   final Shadow? shadow;
@@ -173,6 +173,9 @@ class _AlignedTooltipEntryState extends AlignedTooltipState<Widget> {
   bool get hasEntry => _ownEntry != null && identical(entry, _ownEntry);
 
   @override
+  BuildContext? get _hostContext => area?.data.context;
+
+  @override
   void didChangeDependencies() {
     // I must save a reference to the ancestor here because this is not callable
     // in dispose.
@@ -197,6 +200,7 @@ class _AlignedTooltipEntryState extends AlignedTooltipState<Widget> {
     _ownEntry = null;
     cancelShowTimer();
     cancelHideTimer();
+    _resetContentPointers();
     widget.onDismiss?.call();
     if (mounted) {
       _controller.value = TooltipStatus.isHidden;
@@ -252,6 +256,7 @@ class _AlignedTooltipEntryState extends AlignedTooltipState<Widget> {
   void _removeEntries() {
     cancelHideTimer();
     cancelShowTimer();
+    _resetContentPointers();
 
     // Never remove the tooltip of another entry of the same area.
     if (hasEntry) {

@@ -12,6 +12,55 @@ AxisDirection getAxisDirection({
   required EdgeInsets margin,
   required ScrollPosition? scrollPosition,
 }) {
+  /// Whether there is any space for the child on one of the sides of [axis].
+  bool hasSpaceAlong(Axis axis) {
+    final (extent, targetCenter, targetExtent, marginBefore, marginAfter) =
+        switch (axis) {
+      Axis.horizontal => (
+          size.width,
+          target.dx,
+          targetSize.width,
+          margin.left,
+          margin.right,
+        ),
+      Axis.vertical => (
+          size.height,
+          target.dy,
+          targetSize.height,
+          margin.top,
+          margin.bottom,
+        ),
+    };
+    final before =
+        targetCenter - targetExtent / 2 - marginBefore - offsetAndTail;
+    final after =
+        extent - targetCenter - targetExtent / 2 - marginAfter - offsetAndTail;
+
+    if (before > 0 || after > 0) {
+      return true;
+    }
+    return scrollPosition != null &&
+        scrollPosition.axis == axis &&
+        (before + scrollPosition.extentBefore > 0 ||
+            after + scrollPosition.extentAfter > 0);
+  }
+
+  final preferredAxis = axisDirectionToAxis(preferredDirection);
+  if (!hasSpaceAlong(preferredAxis) && hasSpaceAlong(flipAxis(preferredAxis))) {
+    return getAxisDirection(
+      size: size,
+      targetSize: targetSize,
+      childSize: childSize,
+      target: target,
+      preferredDirection: preferredAxis == Axis.horizontal
+          ? AxisDirection.down
+          : AxisDirection.right,
+      offsetAndTail: offsetAndTail,
+      margin: margin,
+      scrollPosition: scrollPosition,
+    );
+  }
+
   switch (preferredDirection) {
     case AxisDirection.left:
     case AxisDirection.right:

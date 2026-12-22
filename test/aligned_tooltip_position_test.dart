@@ -414,4 +414,233 @@ void main() {
     expect(rect.top, tile.bottom + 16);
     expect(rect.center.dx, tile.center.dx);
   });
+
+  group('in an overlay that does not fill the screen', () {
+    /// Shows the tooltip of a target centered at [center] in a nested
+    /// navigator that starts at (300, 100) and fills the rest of the screen.
+    Future<Rect> showInNestedNavigator(
+      WidgetTester tester, {
+      required Offset center,
+      AxisDirection preferredDirection = AxisDirection.down,
+    }) async {
+      final controller = AlignedTooltipController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Padding(
+            padding: const EdgeInsets.only(left: 300, top: 100),
+            child: Navigator(
+              key: UniqueKey(),
+              onGenerateRoute: (_) => MaterialPageRoute<void>(
+                builder: (_) => Stack(
+                  children: [
+                    Positioned(
+                      left: center.dx - 320,
+                      top: center.dy - 120,
+                      child: AlignedTooltip(
+                        controller: controller,
+                        preferredDirection: preferredDirection,
+                        content: content(),
+                        child: target(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(find.byKey(targetKey)), center);
+      controller.showTooltip();
+      await tester.pump(Duration.zero);
+      await tester.pump(kFadeIn);
+      return tester.getRect(contentFinder);
+    }
+
+    testWidgets('the tooltip is centered on the target', (tester) async {
+      final rect = await showInNestedNavigator(
+        tester,
+        center: const Offset(700, 300),
+      );
+      expect(rect, const Rect.fromLTWH(650, 336, 100, 40));
+    });
+
+    testWidgets('the tooltip stays within the overlay', (tester) async {
+      final left = await showInNestedNavigator(
+        tester,
+        center: const Offset(330, 300),
+      );
+      expect(left, const Rect.fromLTWH(308, 336, 100, 40));
+    });
+
+    testWidgets('the side is chosen with the space of the overlay',
+        (tester) async {
+      // There is enough space on the screen, but not in the overlay.
+      final above = await showInNestedNavigator(
+        tester,
+        center: const Offset(500, 150),
+        preferredDirection: AxisDirection.up,
+      );
+      expect(above.top, 150 + 20 + 16);
+
+      // The other way around: there is enough space in the overlay.
+      final below = await showInNestedNavigator(
+        tester,
+        center: const Offset(500, 500),
+      );
+      expect(below.top, 500 + 20 + 16);
+    });
+  });
+
+  group('uses the actual size of the target', () {
+    /// Shows a tooltip above or below a [child] that is 200 wide.
+    Future<(Rect, Rect)> showNextTo(
+      WidgetTester tester,
+      Widget child, {
+      AxisDirection preferredDirection = AxisDirection.down,
+    }) async {
+      final controller = AlignedTooltipController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: Center(
+              child: SizedBox(
+                width: 200,
+                child: AlignedTooltip(
+                  controller: controller,
+                  preferredDirection: preferredDirection,
+                  content: content(),
+                  child: KeyedSubtree(key: targetKey, child: child),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      controller.showTooltip();
+      await tester.pump(Duration.zero);
+      await tester.pump(kFadeIn);
+      expect(tester.takeException(), isNull);
+      return (
+        tester.getRect(find.byKey(targetKey)),
+        tester.getRect(contentFinder),
+      );
+    }
+
+    testWidgets('text that wraps', (tester) async {
+      const text = Text('A sentence that needs several lines in this width');
+      final (target, below) = await showNextTo(tester, text);
+      expect(target.height, greaterThan(40));
+      expect(below.top, moreOrLessEquals(target.bottom + 16));
+
+      final (_, above) = await showNextTo(
+        tester,
+        text,
+        preferredDirection: AxisDirection.up,
+      );
+      expect(above.bottom, moreOrLessEquals(target.top - 16));
+
+      final (_, right) = await showNextTo(
+        tester,
+        text,
+        preferredDirection: AxisDirection.right,
+      );
+      expect(right.left, moreOrLessEquals(target.right + 16));
+    });
+
+    for (final (name, child) in <(String, Widget)>[
+      (
+        'a row with an Expanded',
+        const Row(children: [Expanded(child: SizedBox(height: 40))]),
+      ),
+      (
+        'a LayoutBuilder',
+        LayoutBuilder(builder: (_, __) => const SizedBox(height: 40)),
+      ),
+      ('a text field', const TextField()),
+      (
+        'an infinite width',
+        const SizedBox(width: double.infinity, height: 40),
+      ),
+    ]) {
+      testWidgets(name, (tester) async {
+        for (final direction in AxisDirection.values) {
+          final (target, rect) = await showNextTo(
+            tester,
+            child,
+            preferredDirection: direction,
+          );
+          switch (direction) {
+            case AxisDirection.down:
+              expect(rect.top, target.bottom + 16);
+            case AxisDirection.up:
+              expect(rect.bottom, target.top - 16);
+            case AxisDirection.left:
+              expect(rect.right, target.left - 16);
+            case AxisDirection.right:
+              expect(rect.left, target.right + 16);
+          }
+        }
+      });
+    }
+  });
+
+  group('without any space along the preferred axis', () {
+    testWidgets('uses the other axis', (tester) async {
+      for (final direction in [AxisDirection.left, AxisDirection.right]) {
+        final wide = await showTooltipAt(
+          tester,
+          targetTopLeft: const Offset(10, 280),
+          targetSize: const Size(780, 40),
+          preferredDirection: direction,
+        );
+        expect(tester.takeException(), isNull);
+        expect(wide, const Rect.fromLTWH(350, 336, 100, 40));
+      }
+
+      for (final direction in [AxisDirection.up, AxisDirection.down]) {
+        final tall = await showTooltipAt(
+          tester,
+          targetTopLeft: const Offset(300, 10),
+          targetSize: const Size(200, 580),
+          preferredDirection: direction,
+        );
+        expect(tester.takeException(), isNull);
+        expect(tall, const Rect.fromLTWH(516, 280, 100, 40));
+      }
+    });
+
+    testWidgets('does not throw if there is none on the other axis either',
+        (tester) async {
+      for (final direction in AxisDirection.values) {
+        final rect = await showTooltipAt(
+          tester,
+          targetTopLeft: const Offset(5, 5),
+          targetSize: const Size(790, 590),
+          preferredDirection: direction,
+        );
+        expect(tester.takeException(), isNull);
+        expect(rect.isEmpty, isTrue);
+      }
+    });
+  });
+
+  testWidgets('fractional sizes and offsets', (tester) async {
+    for (final direction in AxisDirection.values) {
+      for (var i = 0; i < 20; i++) {
+        await showTooltipAt(
+          tester,
+          targetTopLeft: Offset(300 + i * 0.37, 200 + i * 0.37),
+          targetSize: const Size(33.3, 21.7),
+          preferredDirection: direction,
+          offset: 0.1 * i,
+          tailLength: 10.1,
+        );
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
 }

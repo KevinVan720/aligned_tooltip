@@ -86,7 +86,7 @@ class AlignedTooltip extends StatefulWidget implements AlignedTooltipInterface {
     this.animatedTransitionBuilder =
         AlignedTooltipInterface.defaultAnimatedTransitionBuilder,
     this.backgroundColor,
-    this.textDirection = TextDirection.ltr,
+    this.textDirection,
     this.shadow,
     this.showWhenUnlinked = false,
     this.scrollController,
@@ -178,7 +178,7 @@ class AlignedTooltip extends StatefulWidget implements AlignedTooltipInterface {
   final Color? backgroundColor;
 
   @override
-  final TextDirection textDirection;
+  final TextDirection? textDirection;
 
   @override
   final Shadow? shadow;
@@ -201,11 +201,44 @@ class _AlignedTooltipOverlayState extends AlignedTooltipState<OverlayEntry> {
   @override
   OverlayEntry? skrim;
 
+  /// The page this tooltip belongs to, if any.
+  ModalRoute<Object?>? _route;
+
+  /// Whether another page, dialog, menu, etc. was opened over the page of this
+  /// tooltip.
+  bool get _isRouteCovered => !(_route?.isCurrent ?? true);
+
+  @override
+  BuildContext? get _hostContext => Overlay.maybeOf(context)?.context;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    // This is called again when the route is covered or uncovered.
+    _route = ModalRoute.of(context);
+
+    // The navigator inserts new routes below the entries it does not know
+    // about: the skrim would stay above the new route and block it.
+    if (skrim != null && _isRouteCovered) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted && skrim != null && _isRouteCovered) {
+          _hideTooltip(immediately: true);
+        }
+      });
+    }
+  }
+
   @override
   Future<bool> ensureTooltipVisible() async {
     cancelShowTimer();
 
     if (!mounted) {
+      return false;
+    }
+
+    // The skrim would block the route that covers the page of this tooltip.
+    if (widget.isModal && !hasEntry && _isRouteCovered) {
       return false;
     }
 
@@ -259,6 +292,7 @@ class _AlignedTooltipOverlayState extends AlignedTooltipState<OverlayEntry> {
   void _removeEntries() {
     cancelHideTimer();
     cancelShowTimer();
+    _resetContentPointers();
 
     final entry = this.entry;
     final skrim = this.skrim;
@@ -328,6 +362,10 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
   /// Rebuilds the visible entries with the current configuration.
   void _markEntriesNeedsBuild();
 
+  /// The context of the widget the tooltip is inserted in: the [Overlay] or
+  /// the [AlignedTooltipArea].
+  BuildContext? get _hostContext;
+
   /// Whether this tooltip is currently shown.
   bool get hasEntry => entry != null;
 
@@ -353,8 +391,20 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
 
   late final AnimationController _animationController;
   late final CurvedAnimation _fadeAnimation;
+  Ticker? _ticker;
   Timer? _hideTimer;
   Timer? _showTimer;
+
+  /// The pointers that were pressed on the tooltip and not released yet.
+  final _contentPointers = <int>{};
+
+  /// Whether a mouse is over the tooltip. Only tracked if
+  /// [_closesOnMouseExit] is true.
+  bool _isContentHovered = false;
+
+  /// Whether the tooltip closes when the mouse leaves the target.
+  bool get _closesOnMouseExit =>
+      !widget.isModal && triggerMode != TooltipTriggerMode.manual;
 
   /// How long the tooltip stays visible after a long press or a tap is
   /// released. Resolved in [build].
@@ -413,6 +463,11 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
 
     _controller = widget.controller ?? AlignedTooltipController();
     _attachController(_controller);
+  }
+
+  @override
+  Ticker createTicker(TickerCallback onTick) {
+    return _ticker = super.createTicker(onTick);
   }
 
   /// This sucker just gives the controller the newest versions of the
@@ -506,7 +561,9 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
     final completer = Completer<void>();
     final future = completer.future;
 
-    if (immediately) {
+    // While the ticker is muted, for example because the target is offstage,
+    // the fade out animation would never complete.
+    if (immediately || (_ticker?.muted ?? false)) {
       final wasShowing = hasEntry;
 
       if (wasShowing) {
@@ -602,6 +659,10 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
 
   /// Called once the tooltip is fully visible.
   void _handleShown() {
+    if (!hasEntry) {
+      return;
+    }
+
     widget.onShow?.call();
     _controller.value = TooltipStatus.isShowing;
   }
@@ -619,15 +680,62 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
   }
 
   void _handlePointerEvent(PointerEvent event) {
-    if (!hasEntry) {
+    // The global routes are called after the widgets under the pointer, see
+    // [_handleContentPointerDown].
+    final isContentPointer = _contentPointers.contains(event.pointer);
+
+    if (event is PointerUpEvent || event is PointerCancelEvent) {
+      _contentPointers.remove(event.pointer);
+
+      // While the mouse is over the tooltip, it only closes on exit.
+      if (hasEntry && !(isContentPointer && _isContentHovered)) {
+        _hideTooltip();
+      }
+    } else if (event is PointerDownEvent) {
+      if (hasEntry && !isContentPointer) {
+        _hideTooltip(immediately: true);
+      }
+    }
+  }
+
+  /// Keeps the tooltip open while it is pressed, so that its content receives
+  /// the whole gesture. [_handlePointerEvent] hides it on release.
+  void _handleContentPointerDown(PointerDownEvent event) {
+    if (widget.isModal) {
       return;
     }
 
-    if (event is PointerUpEvent || event is PointerCancelEvent) {
+    _contentPointers.add(event.pointer);
+    _keepVisible();
+  }
+
+  void _handleContentEnter(PointerEnterEvent event) {
+    _isContentHovered = true;
+    _keepVisible();
+  }
+
+  void _handleContentExit(PointerExitEvent event) {
+    _isContentHovered = false;
+
+    // A drag that started on the tooltip hides it on release instead.
+    if (_contentPointers.isEmpty) {
       _hideTooltip();
-    } else if (event is PointerDownEvent) {
-      _hideTooltip(immediately: true);
     }
+  }
+
+  /// Cancels the pending or ongoing disappearance of the tooltip, if any.
+  void _keepVisible() {
+    cancelHideTimer();
+
+    if (_animationController.status == AnimationStatus.reverse) {
+      _animationController.forward();
+    }
+  }
+
+  /// Forgets the pointers on the tooltip, once it is removed.
+  void _resetContentPointers() {
+    _contentPointers.clear();
+    _isContentHovered = false;
   }
 
   @override
@@ -770,11 +878,94 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
     // if that child changes then this information will be stale.
     final targetInformation = _getTargetInformation(context);
     final theme = Theme.of(context);
+    final textDirection = widget.textDirection ??
+        Directionality.maybeOf(context) ??
+        TextDirection.ltr;
     final defaultShadow = Shadow(
       offset: Offset.zero,
       blurRadius: 0.0,
       color: theme.shadowColor,
     );
+
+    Widget result = Directionality(
+      textDirection: textDirection,
+      child: Builder(
+        builder: (context) {
+          final scrollController = widget.scrollController;
+          final hitTestBehavior = widget.isModal
+              ? HitTestBehavior.deferToChild
+              : HitTestBehavior.opaque;
+          final wrappedChild = Listener(
+            behavior: hitTestBehavior,
+            onPointerDown: _handleContentPointerDown,
+            child: MouseRegion(
+              hitTestBehavior: hitTestBehavior,
+              onEnter: _closesOnMouseExit ? _handleContentEnter : null,
+              onExit: _closesOnMouseExit ? _handleContentExit : null,
+              child: Material(
+                type: MaterialType.transparency,
+                child: widget.content,
+              ),
+            ),
+          );
+
+          if (scrollController != null) {
+            return AnimatedBuilder(
+              animation: scrollController,
+              child: wrappedChild,
+              builder: (context, child) {
+                return PositionedTooltip(
+                  animatedTransitionBuilder: widget.animatedTransitionBuilder,
+                  margin: widget.margin,
+                  targetSize: targetInformation.size,
+                  target: targetInformation.target,
+                  offset: widget.offset,
+                  preferredDirection: widget.preferredDirection,
+                  offsetToTarget: targetInformation.offsetToTarget,
+                  borderRadius: widget.borderRadius,
+                  tailBaseWidth: widget.tailBaseWidth,
+                  tailLength: widget.tailLength,
+                  tailBuilder: widget.tailBuilder,
+                  backgroundColor: widget.backgroundColor ?? theme.cardColor,
+                  textDirection: textDirection,
+                  shadow: widget.shadow ?? defaultShadow,
+                  elevation: widget.elevation,
+                  scrollPosition: scrollController.position,
+                  child: child!,
+                );
+              },
+            );
+          }
+
+          return PositionedTooltip(
+            animatedTransitionBuilder: widget.animatedTransitionBuilder,
+            margin: widget.margin,
+            targetSize: targetInformation.size,
+            target: targetInformation.target,
+            offset: widget.offset,
+            preferredDirection: widget.preferredDirection,
+            offsetToTarget: targetInformation.offsetToTarget,
+            borderRadius: widget.borderRadius,
+            tailBaseWidth: widget.tailBaseWidth,
+            tailLength: widget.tailLength,
+            tailBuilder: widget.tailBuilder,
+            backgroundColor: widget.backgroundColor ?? theme.cardColor,
+            textDirection: textDirection,
+            shadow: widget.shadow ?? defaultShadow,
+            elevation: widget.elevation,
+            scrollPosition: null,
+            child: wrappedChild,
+          );
+        },
+      ),
+    );
+
+    // The content uses the same theme as the bubble. The other inherited
+    // themes of the target, like the [IconTheme] of an app bar, are not meant
+    // to be used on the background of the tooltip.
+    if (_hasLocalTheme) {
+      result = Theme(data: theme, child: result);
+    }
 
     return CompositedTransformFollower(
       showWhenUnlinked: widget.showWhenUnlinked,
@@ -782,70 +973,20 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
       link: _layerLink,
       child: FadeTransition(
         opacity: _fadeAnimation,
-        child: Directionality(
-          textDirection: widget.textDirection,
-          child: Builder(
-            builder: (context) {
-              final scrollController = widget.scrollController;
-              final wrappedChild = Material(
-                type: MaterialType.transparency,
-                child: widget.content,
-              );
-
-              if (scrollController != null) {
-                return AnimatedBuilder(
-                  animation: scrollController,
-                  child: wrappedChild,
-                  builder: (context, child) {
-                    return PositionedTooltip(
-                      animatedTransitionBuilder:
-                          widget.animatedTransitionBuilder,
-                      margin: widget.margin,
-                      targetSize: targetInformation.size,
-                      target: targetInformation.target,
-                      offset: widget.offset,
-                      preferredDirection: widget.preferredDirection,
-                      offsetToTarget: targetInformation.offsetToTarget,
-                      borderRadius: widget.borderRadius,
-                      tailBaseWidth: widget.tailBaseWidth,
-                      tailLength: widget.tailLength,
-                      tailBuilder: widget.tailBuilder,
-                      backgroundColor:
-                          widget.backgroundColor ?? theme.cardColor,
-                      textDirection: widget.textDirection,
-                      shadow: widget.shadow ?? defaultShadow,
-                      elevation: widget.elevation,
-                      scrollPosition: scrollController.position,
-                      child: child!,
-                    );
-                  },
-                );
-              }
-
-              return PositionedTooltip(
-                animatedTransitionBuilder: widget.animatedTransitionBuilder,
-                margin: widget.margin,
-                targetSize: targetInformation.size,
-                target: targetInformation.target,
-                offset: widget.offset,
-                preferredDirection: widget.preferredDirection,
-                offsetToTarget: targetInformation.offsetToTarget,
-                borderRadius: widget.borderRadius,
-                tailBaseWidth: widget.tailBaseWidth,
-                tailLength: widget.tailLength,
-                tailBuilder: widget.tailBuilder,
-                backgroundColor: widget.backgroundColor ?? theme.cardColor,
-                textDirection: widget.textDirection,
-                shadow: widget.shadow ?? defaultShadow,
-                elevation: widget.elevation,
-                scrollPosition: null,
-                child: wrappedChild,
-              );
-            },
-          ),
-        ),
+        child: result,
       ),
     );
+  }
+
+  /// Whether the target is in a [Theme] that the tooltip is not in.
+  bool get _hasLocalTheme {
+    final hostContext = _hostContext;
+
+    return hostContext != null &&
+        !identical(
+          context.findAncestorWidgetOfExactType<Theme>(),
+          hostContext.findAncestorWidgetOfExactType<Theme>(),
+        );
   }
 
   /// This assumes the caller itself is the target
@@ -858,14 +999,19 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
       );
     }
 
-    final targetSize = box.getDryLayout(const BoxConstraints.tightForFinite());
-    final target = box.localToGlobal(box.size.center(Offset.zero));
+    final targetSize = box.size;
+    // The tooltip is laid out in the coordinates of its host, which does not
+    // always start at the top left of the screen.
+    final target = box.localToGlobal(
+      targetSize.center(Offset.zero),
+      ancestor: _hostContext?.findRenderObject(),
+    );
     // TODO: Instead of this, change the alignment on
     // [CompositedTransformFollower]. That way we can allow a user configurable
     // alignment on where the tooltip ends up.
     final offsetToTarget = Offset(
-      -target.dx + box.size.width / 2,
-      -target.dy + box.size.height / 2,
+      -target.dx + targetSize.width / 2,
+      -target.dy + targetSize.height / 2,
     );
 
     return TargetInformation(

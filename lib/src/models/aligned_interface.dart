@@ -91,6 +91,14 @@ abstract class AlignedTooltipInterface extends StatefulWidget {
   ///
   /// If a [scrollController] is provided, the layout algorithm will add
   /// `extentBefore` or `extentAfter` to the constraints calculations.
+  ///
+  /// The content can be interactive. A tooltip that is not modal stays open
+  /// while its content is pressed, and while the mouse is over it if it closes
+  /// when the mouse leaves the [child]. Otherwise, a tap on the content closes
+  /// it after [hoverShowDuration]. Set [isModal] to true to keep the tooltip
+  /// open after a tap on its content.
+  ///
+  /// The content uses the [Theme] of the [child].
   Widget get content;
 
   /// The child widget the tooltip will hover over. This widget does not need
@@ -212,7 +220,9 @@ abstract class AlignedTooltipInterface extends StatefulWidget {
   /// is not enough space on that axis, the layout algorithm might decide to
   /// place it along the opposite axis. If not enough space exists on both
   /// sides, the tooltip is placed on the preferred side and its [content] is
-  /// constrained to the available space.
+  /// constrained to the available space. If there is no space at all on both
+  /// sides, for example because the [child] is as wide as the screen, the
+  /// tooltip is placed along the other axis.
   AxisDirection get preferredDirection;
 
   /// The amount of time the tooltip takes to fade into view after a hover in or
@@ -271,7 +281,9 @@ abstract class AlignedTooltipInterface extends StatefulWidget {
 
   /// The text direction that will `resolve` the [content] of the tooltip, as
   /// well as the [margin] and the [borderRadius].
-  TextDirection get textDirection;
+  ///
+  /// Defaults to the ambient [Directionality].
+  TextDirection? get textDirection;
 
   /// A custom shadow that can be used to add behind the tooltip
   ///

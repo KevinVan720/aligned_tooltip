@@ -4,6 +4,7 @@ import 'package:aligned_tooltip/src/utils/get_axis_direction.dart';
 import 'package:aligned_tooltip/src/utils/get_position_dependent_offset.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 
 /// Builds the path of the tail of a tooltip from the tip of the tail
@@ -542,7 +543,8 @@ class RenderPositionedTooltip extends RenderShiftedBox
     switch (direction) {
       case AxisDirection.up:
       case AxisDirection.down:
-        final maxWidth = constraints.maxWidth - margin.horizontal;
+        final maxWidth =
+            math.max(0.0, constraints.maxWidth - margin.horizontal);
         final hasVerticalScroll =
             scrollPosition != null && scrollAxis == Axis.vertical;
 
@@ -552,10 +554,13 @@ class RenderPositionedTooltip extends RenderShiftedBox
 
           return constraints.copyWith(
             maxWidth: maxWidth,
-            maxHeight: heightAvailable -
-                targetHeightRadius -
-                offsetAndTailLength -
-                margin.top,
+            maxHeight: math.max(
+              0.0,
+              heightAvailable -
+                  targetHeightRadius -
+                  offsetAndTailLength -
+                  margin.top,
+            ),
           );
         } else {
           final heightAvailable = constraints.maxHeight +
@@ -563,16 +568,20 @@ class RenderPositionedTooltip extends RenderShiftedBox
 
           return constraints.copyWith(
             maxWidth: maxWidth,
-            maxHeight: heightAvailable -
-                target.dy -
-                targetHeightRadius -
-                offsetAndTailLength -
-                margin.bottom,
+            maxHeight: math.max(
+              0.0,
+              heightAvailable -
+                  target.dy -
+                  targetHeightRadius -
+                  offsetAndTailLength -
+                  margin.bottom,
+            ),
           );
         }
       case AxisDirection.left:
       case AxisDirection.right:
-        final maxHeight = constraints.maxHeight - margin.vertical;
+        final maxHeight =
+            math.max(0.0, constraints.maxHeight - margin.vertical);
         final hasHorizontalScroll =
             scrollPosition != null && scrollAxis == Axis.horizontal;
 
@@ -582,10 +591,13 @@ class RenderPositionedTooltip extends RenderShiftedBox
 
           return constraints.copyWith(
             maxHeight: maxHeight,
-            maxWidth: widthAvailable -
-                margin.left -
-                targetWidthRadius -
-                offsetAndTailLength,
+            maxWidth: math.max(
+              0.0,
+              widthAvailable -
+                  margin.left -
+                  targetWidthRadius -
+                  offsetAndTailLength,
+            ),
           );
         } else {
           final widthAvailable = constraints.maxWidth +
@@ -593,15 +605,22 @@ class RenderPositionedTooltip extends RenderShiftedBox
 
           return constraints.copyWith(
             maxHeight: maxHeight,
-            maxWidth: widthAvailable -
-                target.dx -
-                margin.right -
-                targetWidthRadius -
-                offsetAndTailLength,
+            maxWidth: math.max(
+              0.0,
+              widthAvailable -
+                  target.dx -
+                  margin.right -
+                  targetWidthRadius -
+                  offsetAndTailLength,
+            ),
           );
         }
     }
   }
+
+  /// Whether [a] and [b] are equal, except for rounding errors.
+  static bool _isClose(double a, double b) =>
+      nearEqual(a, b, precisionErrorTolerance);
 
   Path _paintTail({
     required Rect rect,
@@ -659,7 +678,7 @@ class RenderPositionedTooltip extends RenderShiftedBox
 
         final offsetTarget = target.translate(0, offset + targetHeightRadius);
 
-        assert(rect.top == offsetTarget.dy + tailLength);
+        assert(_isClose(rect.top, offsetTarget.dy + tailLength));
 
         x = offsetTarget.dx;
         y = offsetTarget.dy;
@@ -685,7 +704,7 @@ class RenderPositionedTooltip extends RenderShiftedBox
 
         final offsetTarget = target.translate(-offset - targetWidthRadius, 0.0);
 
-        assert(rect.right == offsetTarget.dx - tailLength);
+        assert(_isClose(rect.right, offsetTarget.dx - tailLength));
 
         x = offsetTarget.dx;
         y = offsetTarget.dy;
@@ -713,7 +732,7 @@ class RenderPositionedTooltip extends RenderShiftedBox
 
         final offsetTarget = target.translate(offset + targetWidthRadius, 0.0);
 
-        assert(rect.left == offsetTarget.dx + tailLength);
+        assert(_isClose(rect.left, offsetTarget.dx + tailLength));
 
         x = offsetTarget.dx;
         y = offsetTarget.dy;
