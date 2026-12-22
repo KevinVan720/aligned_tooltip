@@ -95,6 +95,10 @@ Tapping the barrier (the scrim area around a modal tooltip) always hides the too
 
 You can further define how a `Tooltip` will show by defining the `isModal` property. A modal will only open through clicking on the `child` and close by clicking on the background area (referred to as the `skrim` here). A non-modal (the default) is a more traditional tooltip opens and closes on hovers.
 
+A non-modal tooltip stays open while the mouse is over it or while its content is pressed, so its content can contain buttons or links. A tap on the content closes it afterwards, except with a mouse, in which case it closes when the mouse leaves. Use `isModal` if it should stay open.
+
+A modal `AlignedTooltip` is dismissed when another page, dialog or menu is opened over its page.
+
 __Note, phone emulators do not implement mouse controls. To test hover states, use a browser.__
 
 The fallback used when no mouse region is present but `isModal` is false is to only open when long pressed.

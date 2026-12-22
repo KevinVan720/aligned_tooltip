@@ -1,3 +1,20 @@
+## [0.0.3] - December 21, 2026
+
+### Fixed
+
+* A modal `AlignedTooltip` no longer blocks a page, dialog or menu that is opened while it is visible. Its invisible barrier used to stay above the new route and catch all the taps. The tooltip is now dismissed (`onDismiss` is called) when its page is covered, and is not shown while its page is covered.
+* Tooltips are placed correctly when their `Overlay` does not fill the screen, for example in a nested `Navigator` next to a side bar. The side of the tooltip and its `margin` are now based on the space of that overlay, or of the `AlignedTooltipArea` for an `AlignedTooltipEntry`.
+* The actual size of the target is used. Tooltips no longer cover targets such as text that wraps, and no longer throw if the target contains an `Expanded`, a `LayoutBuilder` or a `TextField`.
+* The content of a non-modal tooltip can be pressed and scrolled: pressing it no longer closes the tooltip right away. The tooltip closes after the press is released, or when the mouse leaves it.
+* A tooltip shown by hovering its target stays open while the mouse is over the tooltip.
+* The content uses the `Theme` of the target, like the background of the tooltip already did. Previously a local `Theme` could make the content unreadable.
+* Tooltips no longer throw if the target leaves no space on both sides of the preferred axis, for example because it is as wide as the screen. They are placed along the other axis instead.
+* Fractional values of `offset` and `tailLength` no longer trigger assertions in debug mode.
+
+### Changed
+
+* `textDirection` is now nullable and defaults to the ambient `Directionality` instead of `TextDirection.ltr`.
+
 ## [0.0.2] - October 28, 2026
 
 Requires Dart 3.6 and Flutter 3.27 or later.

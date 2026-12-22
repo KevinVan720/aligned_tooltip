@@ -365,4 +365,54 @@ void main() {
     expect(AlignedTooltipArea.of(inside!), AlignedTooltipArea.maybeOf(inside!));
     expect(() => AlignedTooltipArea.of(outside!), throwsFlutterError);
   });
+
+  testWidgets('the side is chosen with the space of the area', (tester) async {
+    Future<Rect> show(double top, AxisDirection preferredDirection) async {
+      final controller = AlignedTooltipController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          // The area starts below the app bar, at y = 56.
+          home: Scaffold(
+            appBar: AppBar(),
+            body: AlignedTooltipArea(
+              builder: (context, tooltip, scrim) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  Positioned(
+                    left: 380,
+                    top: top - 56,
+                    child: AlignedTooltipEntry(
+                      controller: controller,
+                      preferredDirection: preferredDirection,
+                      content: content(),
+                      child: target(),
+                    ),
+                  ),
+                  scrim,
+                  tooltip,
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.getRect(find.byKey(targetKey)).top, top);
+      controller.showTooltip();
+      await tester.pump(Duration.zero);
+      await tester.pump(kFadeIn);
+      return tester.getRect(contentFinder);
+    }
+
+    // There is enough space above on the screen, but not in the area.
+    expect(
+      await show(100, AxisDirection.up),
+      const Rect.fromLTWH(350, 156, 100, 40),
+    );
+    // There is just enough space below in the area.
+    expect(
+      await show(496, AxisDirection.down),
+      const Rect.fromLTWH(350, 552, 100, 40),
+    );
+  });
 }
