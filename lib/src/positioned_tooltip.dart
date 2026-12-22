@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:aligned_tooltip/src/utils/get_axis_direction.dart';
 import 'package:aligned_tooltip/src/utils/get_position_dependent_offset.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 
@@ -126,8 +126,9 @@ class PositionedTooltip extends SingleChildRenderObjectWidget {
         preferredDirection,
       ),
     );
-    properties
-        .add(DiagnosticsProperty<Offset>('offsetToTarget', offsetToTarget));
+    properties.add(
+      DiagnosticsProperty<Offset>('offsetToTarget', offsetToTarget),
+    );
     properties.add(
       DiagnosticsProperty<BorderRadiusGeometry>('borderRadius', borderRadius),
     );
@@ -148,8 +149,9 @@ class PositionedTooltip extends SingleChildRenderObjectWidget {
     properties.add(
       DiagnosticsProperty<ScrollPosition>('scrollPosition', scrollPosition),
     );
-    properties
-        .add(ObjectFlagProperty<TailBuilder>.has('tailBuilder', tailBuilder));
+    properties.add(
+      ObjectFlagProperty<TailBuilder>.has('tailBuilder', tailBuilder),
+    );
   }
 }
 
@@ -159,35 +161,21 @@ class RenderPositionedTooltip extends RenderShiftedBox
   /// Creates the render object of a [PositionedTooltip].
   RenderPositionedTooltip({
     RenderBox? child,
-    required EdgeInsetsGeometry margin,
-    required double offset,
-    required Offset target,
-    required BorderRadiusGeometry borderRadius,
-    required double tailLength,
-    required double tailBaseWidth,
-    required TailBuilder tailBuilder,
-    required TextDirection textDirection,
-    required Color backgroundColor,
-    required AxisDirection preferredDirection,
-    required Size targetSize,
-    required Shadow shadow,
-    required double elevation,
-    required ScrollPosition? scrollPosition,
-  })  : _margin = margin,
-        _offset = offset,
-        _target = target,
-        _borderRadius = borderRadius,
-        _tailLength = tailLength,
-        _tailBaseWidth = tailBaseWidth,
-        _tailBuilder = tailBuilder,
-        _textDirection = textDirection,
-        _backgroundColor = backgroundColor,
-        _preferredDirection = preferredDirection,
-        _targetSize = targetSize,
-        _shadow = shadow,
-        _elevation = elevation,
-        _scrollPosition = scrollPosition,
-        super(child);
+    required this._margin,
+    required this._offset,
+    required this._target,
+    required this._borderRadius,
+    required this._tailLength,
+    required this._tailBaseWidth,
+    required this._tailBuilder,
+    required this._textDirection,
+    required this._backgroundColor,
+    required this._preferredDirection,
+    required this._targetSize,
+    required this._shadow,
+    required this._elevation,
+    required this._scrollPosition,
+  }) : super(child);
 
   /// The side of the target the tooltip is placed on, computed during layout.
   late AxisDirection axisDirection = _preferredDirection;
@@ -336,7 +324,7 @@ class RenderPositionedTooltip extends RenderShiftedBox
   /// Computes what [performLayout] would do with [constraints], without
   /// laying out the child.
   ({Size size, Offset childOffset, BoxConstraints? childConstraints})
-      _computeDryGeometry(BoxConstraints constraints) {
+  _computeDryGeometry(BoxConstraints constraints) {
     // [performLayout] uses loosened constraints, see [constraints].
     final looseConstraints = constraints.loosen();
     final maybeChild = child;
@@ -444,10 +432,7 @@ class RenderPositionedTooltip extends RenderShiftedBox
       resolvedMargin,
     );
 
-    maybeChild.layout(
-      quadrantConstraints,
-      parentUsesSize: true,
-    );
+    maybeChild.layout(quadrantConstraints, parentUsesSize: true);
 
     final shrinkWrapWidth = constraints.maxWidth == double.infinity;
     final shrinkWrapHeight = constraints.maxHeight == double.infinity;
@@ -503,13 +488,7 @@ class RenderPositionedTooltip extends RenderShiftedBox
               bottomRight: radius.bottomRight,
             ),
           )
-          ..addPath(
-            _paintTail(
-              rect: rect,
-              radius: radius,
-            ),
-            Offset.zero,
-          );
+          ..addPath(_paintTail(rect: rect, radius: radius), Offset.zero);
 
         // TODO: What do I do about the blurSigma property on shadow?
         context.canvas.drawShadow(
@@ -543,13 +522,16 @@ class RenderPositionedTooltip extends RenderShiftedBox
     switch (direction) {
       case AxisDirection.up:
       case AxisDirection.down:
-        final maxWidth =
-            math.max(0.0, constraints.maxWidth - margin.horizontal);
+        final maxWidth = math.max(
+          0.0,
+          constraints.maxWidth - margin.horizontal,
+        );
         final hasVerticalScroll =
             scrollPosition != null && scrollAxis == Axis.vertical;
 
         if (direction == AxisDirection.up) {
-          final heightAvailable = target.dy +
+          final heightAvailable =
+              target.dy +
               (hasVerticalScroll ? scrollPosition.extentBefore : 0.0);
 
           return constraints.copyWith(
@@ -563,7 +545,8 @@ class RenderPositionedTooltip extends RenderShiftedBox
             ),
           );
         } else {
-          final heightAvailable = constraints.maxHeight +
+          final heightAvailable =
+              constraints.maxHeight +
               (hasVerticalScroll ? scrollPosition.extentAfter : 0.0);
 
           return constraints.copyWith(
@@ -580,13 +563,16 @@ class RenderPositionedTooltip extends RenderShiftedBox
         }
       case AxisDirection.left:
       case AxisDirection.right:
-        final maxHeight =
-            math.max(0.0, constraints.maxHeight - margin.vertical);
+        final maxHeight = math.max(
+          0.0,
+          constraints.maxHeight - margin.vertical,
+        );
         final hasHorizontalScroll =
             scrollPosition != null && scrollAxis == Axis.horizontal;
 
         if (direction == AxisDirection.left) {
-          final widthAvailable = target.dx +
+          final widthAvailable =
+              target.dx +
               (hasHorizontalScroll ? scrollPosition.extentBefore : 0.0);
 
           return constraints.copyWith(
@@ -600,7 +586,8 @@ class RenderPositionedTooltip extends RenderShiftedBox
             ),
           );
         } else {
-          final widthAvailable = constraints.maxWidth +
+          final widthAvailable =
+              constraints.maxWidth +
               (hasHorizontalScroll ? scrollPosition.extentAfter : 0.0);
 
           return constraints.copyWith(
@@ -622,10 +609,7 @@ class RenderPositionedTooltip extends RenderShiftedBox
   static bool _isClose(double a, double b) =>
       nearEqual(a, b, precisionErrorTolerance);
 
-  Path _paintTail({
-    required Rect rect,
-    required BorderRadius radius,
-  }) {
+  Path _paintTail({required Rect rect, required BorderRadius radius}) {
     // Clockwise around the triangle starting at the target center
     // point + offset
     double x = 0, y = 0, x2 = 0, y2 = 0, x3 = 0, y3 = 0;
@@ -710,8 +694,10 @@ class RenderPositionedTooltip extends RenderShiftedBox
         y = offsetTarget.dy;
 
         x2 = rect.right;
-        y2 = (math.max(offsetTarget.dy, insetTopCorner) + halfBaseLength)
-            .clamp(insetTopCorner, insetBottomCorner);
+        y2 = (math.max(offsetTarget.dy, insetTopCorner) + halfBaseLength).clamp(
+          insetTopCorner,
+          insetBottomCorner,
+        );
 
         x3 = rect.right;
         y3 = (math.min(offsetTarget.dy, insetBottomCorner) - halfBaseLength)
@@ -742,8 +728,10 @@ class RenderPositionedTooltip extends RenderShiftedBox
             .clamp(insetTopCorner, insetBottomCorner);
 
         x3 = rect.left;
-        y3 = (math.max(offsetTarget.dy, insetTopCorner) + halfBaseLength)
-            .clamp(insetTopCorner, insetBottomCorner);
+        y3 = (math.max(offsetTarget.dy, insetTopCorner) + halfBaseLength).clamp(
+          insetTopCorner,
+          insetBottomCorner,
+        );
         break;
     }
 
@@ -787,8 +775,9 @@ class RenderPositionedTooltip extends RenderShiftedBox
     properties.add(
       DiagnosticsProperty<ScrollPosition?>('scrollPosition', scrollPosition),
     );
-    properties
-        .add(ObjectFlagProperty<TailBuilder>.has('tailBuilder', tailBuilder));
+    properties.add(
+      ObjectFlagProperty<TailBuilder>.has('tailBuilder', tailBuilder),
+    );
     properties.add(DoubleProperty('offsetAndTailLength', offsetAndTailLength));
   }
 }

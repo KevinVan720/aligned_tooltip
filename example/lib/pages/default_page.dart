@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:aligned_tooltip/aligned_tooltip.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DefaultPageExample extends StatefulWidget {
   const DefaultPageExample({super.key});
@@ -97,10 +97,7 @@ class _DefaultPageExampleState extends State<DefaultPageExample> {
               elevation: 4.0,
               child: const Padding(
                 padding: EdgeInsets.all(8.0),
-                child: Icon(
-                  Icons.add,
-                  color: Colors.white,
-                ),
+                child: Icon(Icons.add, color: Colors.white),
               ),
             ),
           ),

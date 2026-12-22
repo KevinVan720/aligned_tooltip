@@ -1,3 +1,10 @@
+## [0.1.0] - December 21, 2026
+
+### Breaking changes
+
+* Uses `package:material_ui` instead of the deprecated `package:flutter/material.dart`. Tooltips now follow the `Theme` and `TooltipTheme` of apps that use `material_ui`, and not the ones of `package:flutter/material.dart`. If your app has not migrated to `material_ui` yet, keep using 0.0.3, which has the same features and fixes.
+* Requires Dart 3.13 and Flutter 3.47 or later.
+
 ## [0.0.3] - December 21, 2026
 
 ### Fixed

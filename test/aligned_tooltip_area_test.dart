@@ -1,5 +1,5 @@
 import 'package:aligned_tooltip/aligned_tooltip.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_utils.dart';
@@ -29,8 +29,9 @@ Future<void> pumpShowTimer(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('a modal entry shows its content in the tooltip slot',
-      (tester) async {
+  testWidgets('a modal entry shows its content in the tooltip slot', (
+    tester,
+  ) async {
     var shown = 0;
     var dismissed = 0;
     await tester.pumpWidget(
@@ -72,8 +73,7 @@ void main() {
     expect(dismissed, 1);
   });
 
-  testWidgets(
-      'tapping the scrim hides a modal entry '
+  testWidgets('tapping the scrim hides a modal entry '
       'even with barrierDismissible: false', (tester) async {
     await tester.pumpWidget(
       area([
@@ -156,8 +156,9 @@ void main() {
     expect(controller.value, TooltipStatus.isHidden);
   });
 
-  testWidgets('rebuilding an entry that is not shown does not show it',
-      (tester) async {
+  testWidgets('rebuilding an entry that is not shown does not show it', (
+    tester,
+  ) async {
     var taps = 0;
     late StateSetter setState;
     await tester.pumpWidget(
@@ -231,8 +232,9 @@ void main() {
     expect(find.text('second'), findsOneWidget);
   });
 
-  testWidgets('disposing another entry keeps the visible tooltip',
-      (tester) async {
+  testWidgets('disposing another entry keeps the visible tooltip', (
+    tester,
+  ) async {
     final controller = AlignedTooltipController();
     addTearDown(controller.dispose);
     var otherDismissed = 0;
@@ -273,8 +275,9 @@ void main() {
     expect(otherDismissed, 0);
   });
 
-  testWidgets('disposing the visible entry removes the tooltip',
-      (tester) async {
+  testWidgets('disposing the visible entry removes the tooltip', (
+    tester,
+  ) async {
     var dismissed = 0;
     final controller = AlignedTooltipController();
     addTearDown(controller.dispose);

@@ -6,6 +6,15 @@
 
 Right now this package is a direct fork of this package: https://pub.dev/packages/just_the_tooltip. We will update this package to support more features in the future.
 
+## Which version to use
+
+| Your app imports | Version |
+| --- | --- |
+| `package:material_ui/material_ui.dart` (Flutter 3.47 or later) | `aligned_tooltip: ^0.1.0` |
+| `package:flutter/material.dart` | `aligned_tooltip: ^0.0.3` |
+
+The two libraries have separate themes, so with the wrong version the tooltips do not use the theme of your app.
+
 ## Getting Started
 
 ```dart

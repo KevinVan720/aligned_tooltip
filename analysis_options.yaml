@@ -1,10 +1,6 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
-  errors:
-    # TODO: Remove once this package uses package:material_ui, which replaces
-    # the deprecated package:flutter/material.dart but needs Flutter 3.47.
-    deprecated_member_use: ignore
   exclude:
     - build/**
   language:

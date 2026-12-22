@@ -1,6 +1,6 @@
 import 'package:aligned_tooltip/aligned_tooltip.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_utils.dart';
@@ -30,8 +30,9 @@ Future<TestGesture> hover(WidgetTester tester, Offset location) async {
 
 void main() {
   group('long press (default trigger mode)', () {
-    testWidgets('shows the tooltip and hides it after showDuration',
-        (tester) async {
+    testWidgets('shows the tooltip and hides it after showDuration', (
+      tester,
+    ) async {
       final feedback = recordFeedback(tester);
       var shown = 0;
       var dismissed = 0;
@@ -70,8 +71,9 @@ void main() {
       expect(shown, 1);
     });
 
-    testWidgets('does not provide feedback when enableFeedback is false',
-        (tester) async {
+    testWidgets('does not provide feedback when enableFeedback is false', (
+      tester,
+    ) async {
       final feedback = recordFeedback(tester);
       await tester.pumpWidget(
         app(
@@ -118,8 +120,9 @@ void main() {
       expect(contentFinder, findsNothing);
     });
 
-    testWidgets('a pointer down elsewhere hides the tooltip immediately',
-        (tester) async {
+    testWidgets('a pointer down elsewhere hides the tooltip immediately', (
+      tester,
+    ) async {
       var dismissed = 0;
       await tester.pumpWidget(
         app(
@@ -144,8 +147,9 @@ void main() {
       expect(dismissed, 1);
     });
 
-    testWidgets('fades in again when re-shown after an immediate dismissal',
-        (tester) async {
+    testWidgets('fades in again when re-shown after an immediate dismissal', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         app(AlignedTooltip(content: content(), child: target())),
       );
@@ -197,8 +201,9 @@ void main() {
       expect(dismissed, 1);
     });
 
-    testWidgets('trigger mode and durations come from the TooltipTheme',
-        (tester) async {
+    testWidgets('trigger mode and durations come from the TooltipTheme', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         app(
           theme: ThemeData(
@@ -246,8 +251,9 @@ void main() {
   });
 
   group('modal', () {
-    testWidgets('shows on tap and stays until the barrier is tapped',
-        (tester) async {
+    testWidgets('shows on tap and stays until the barrier is tapped', (
+      tester,
+    ) async {
       var shown = 0;
       var dismissed = 0;
       final controller = AlignedTooltipController();
@@ -285,8 +291,9 @@ void main() {
       expect(controller.value, TooltipStatus.isHidden);
     });
 
-    testWidgets('the barrier blocks pointer events to widgets behind it',
-        (tester) async {
+    testWidgets('the barrier blocks pointer events to widgets behind it', (
+      tester,
+    ) async {
       var taps = 0;
       await tester.pumpWidget(
         MaterialApp(
@@ -344,9 +351,9 @@ void main() {
       );
 
       Finder barrier() => find.byWidgetPredicate(
-            (widget) =>
-                widget is ColoredBox && widget.color == const Color(0x80FF0000),
-          );
+        (widget) =>
+            widget is ColoredBox && widget.color == const Color(0x80FF0000),
+      );
       expect(barrier(), findsNothing);
       await tester.tap(find.byKey(targetKey));
       await pumpShowTimer(tester);
@@ -389,8 +396,7 @@ void main() {
     });
 
     for (final barrierDismissible in [true, false]) {
-      testWidgets(
-          'tapping the barrier hides the tooltip '
+      testWidgets('tapping the barrier hides the tooltip '
           '(barrierDismissible: $barrierDismissible)', (tester) async {
         var tapsBehind = 0;
         var dismissed = 0;
@@ -455,8 +461,9 @@ void main() {
   });
 
   group('hover', () {
-    testWidgets('shows on mouse enter and hides after mouse exit',
-        (tester) async {
+    testWidgets('shows on mouse enter and hides after mouse exit', (
+      tester,
+    ) async {
       var shown = 0;
       var dismissed = 0;
       await tester.pumpWidget(
@@ -470,8 +477,10 @@ void main() {
         ),
       );
 
-      final gesture =
-          await hover(tester, tester.getCenter(find.byKey(targetKey)));
+      final gesture = await hover(
+        tester,
+        tester.getCenter(find.byKey(targetKey)),
+      );
       await pumpShowTimer(tester);
       expect(contentFinder, findsOneWidget);
       await tester.pump(kFadeIn);
@@ -509,8 +518,9 @@ void main() {
       expect(contentFinder, findsOneWidget);
     });
 
-    testWidgets('leaving before waitDuration does not show the tooltip',
-        (tester) async {
+    testWidgets('leaving before waitDuration does not show the tooltip', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         app(
           AlignedTooltip(
@@ -521,8 +531,10 @@ void main() {
         ),
       );
 
-      final gesture =
-          await hover(tester, tester.getCenter(find.byKey(targetKey)));
+      final gesture = await hover(
+        tester,
+        tester.getCenter(find.byKey(targetKey)),
+      );
       await tester.pump(const Duration(milliseconds: 200));
       await gesture.moveTo(const Offset(10, 10));
       await tester.pump(const Duration(seconds: 1));
@@ -530,8 +542,9 @@ void main() {
       expect(contentFinder, findsNothing);
     });
 
-    testWidgets('showDuration also delays hiding after mouse exit',
-        (tester) async {
+    testWidgets('showDuration also delays hiding after mouse exit', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         app(
           AlignedTooltip(
@@ -542,8 +555,10 @@ void main() {
         ),
       );
 
-      final gesture =
-          await hover(tester, tester.getCenter(find.byKey(targetKey)));
+      final gesture = await hover(
+        tester,
+        tester.getCenter(find.byKey(targetKey)),
+      );
       await pumpShowTimer(tester);
       await tester.pump(kFadeIn);
       await gesture.moveTo(const Offset(10, 10));
@@ -553,8 +568,9 @@ void main() {
       expect(contentFinder, findsNothing);
     });
 
-    testWidgets('hoverShowDuration delays hiding after mouse exit',
-        (tester) async {
+    testWidgets('hoverShowDuration delays hiding after mouse exit', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         app(
           AlignedTooltip(
@@ -565,8 +581,10 @@ void main() {
         ),
       );
 
-      final gesture =
-          await hover(tester, tester.getCenter(find.byKey(targetKey)));
+      final gesture = await hover(
+        tester,
+        tester.getCenter(find.byKey(targetKey)),
+      );
       await pumpShowTimer(tester);
       await tester.pump(kFadeIn);
       await gesture.moveTo(const Offset(10, 10));
@@ -576,8 +594,9 @@ void main() {
       expect(contentFinder, findsNothing);
     });
 
-    testWidgets('re-entering before the hide delay keeps the tooltip',
-        (tester) async {
+    testWidgets('re-entering before the hide delay keeps the tooltip', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         app(AlignedTooltip(content: content(), child: target())),
       );
@@ -598,9 +617,7 @@ void main() {
 
     testWidgets('modal tooltips are not shown on hover', (tester) async {
       await tester.pumpWidget(
-        app(
-          AlignedTooltip(isModal: true, content: content(), child: target()),
-        ),
+        app(AlignedTooltip(isModal: true, content: content(), child: target())),
       );
 
       await hover(tester, tester.getCenter(find.byKey(targetKey)));
@@ -608,15 +625,11 @@ void main() {
       expect(contentFinder, findsNothing);
     });
 
-    testWidgets('connecting a mouse keeps the state of the child',
-        (tester) async {
+    testWidgets('connecting a mouse keeps the state of the child', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        app(
-          AlignedTooltip(
-            content: content(),
-            child: const _StatefulTarget(),
-          ),
-        ),
+        app(AlignedTooltip(content: content(), child: const _StatefulTarget())),
       );
       final state = tester.state(find.byType(_StatefulTarget));
 
@@ -671,8 +684,9 @@ void main() {
       expect(statuses, [TooltipStatus.isShowing, TooltipStatus.isHidden]);
     });
 
-    testWidgets('showTooltip(immediately: true) shows on the next frame',
-        (tester) async {
+    testWidgets('showTooltip(immediately: true) shows on the next frame', (
+      tester,
+    ) async {
       final controller = AlignedTooltipController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(
@@ -703,8 +717,9 @@ void main() {
       expect(controller.value, TooltipStatus.isHidden);
     });
 
-    testWidgets('showTooltip(autoClose: true) hides after a delay',
-        (tester) async {
+    testWidgets('showTooltip(autoClose: true) hides after a delay', (
+      tester,
+    ) async {
       final controller = AlignedTooltipController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(
@@ -725,8 +740,9 @@ void main() {
       expect(contentFinder, findsNothing);
     });
 
-    testWidgets('a pointer up elsewhere hides a non-modal tooltip',
-        (tester) async {
+    testWidgets('a pointer up elsewhere hides a non-modal tooltip', (
+      tester,
+    ) async {
       final controller = AlignedTooltipController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(

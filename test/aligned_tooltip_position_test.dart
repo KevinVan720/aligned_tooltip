@@ -1,6 +1,6 @@
 import 'package:aligned_tooltip/aligned_tooltip.dart';
 import 'package:aligned_tooltip/src/positioned_tooltip.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_utils.dart';
@@ -83,8 +83,9 @@ void main() {
       (AxisDirection.left, const Rect.fromLTWH(254, 280, 100, 40)),
       (AxisDirection.right, const Rect.fromLTWH(446, 280, 100, 40)),
     ]) {
-      testWidgets('offset is added to the tail length ($direction)',
-          (tester) async {
+      testWidgets('offset is added to the tail length ($direction)', (
+        tester,
+      ) async {
         final rect = await showTooltipAt(
           tester,
           preferredDirection: direction,
@@ -137,22 +138,23 @@ void main() {
     });
 
     testWidgets(
-        'keeps the preferred side and shrinks the content when neither fits',
-        (tester) async {
-      final below = await showTooltipAt(
-        tester,
-        contentSize: const Size(100, 400),
-      );
-      // 600 - 300 (target center) - 20 (half target) - 16 (tail) - 8 (margin)
-      expect(below, const Rect.fromLTWH(350, 336, 100, 256));
+      'keeps the preferred side and shrinks the content when neither fits',
+      (tester) async {
+        final below = await showTooltipAt(
+          tester,
+          contentSize: const Size(100, 400),
+        );
+        // 600 - 300 (target center) - 20 (half target) - 16 (tail) - 8 (margin)
+        expect(below, const Rect.fromLTWH(350, 336, 100, 256));
 
-      final above = await showTooltipAt(
-        tester,
-        contentSize: const Size(100, 400),
-        preferredDirection: AxisDirection.up,
-      );
-      expect(above, const Rect.fromLTWH(350, 8, 100, 256));
-    });
+        final above = await showTooltipAt(
+          tester,
+          contentSize: const Size(100, 400),
+          preferredDirection: AxisDirection.up,
+        );
+        expect(above, const Rect.fromLTWH(350, 8, 100, 256));
+      },
+    );
   });
 
   group('stays within the margin near screen edges', () {
@@ -224,8 +226,9 @@ void main() {
       expect(left, const Rect.fromLTWH(30, 336, 100, 40));
     });
 
-    testWidgets('directional margins are resolved with textDirection',
-        (tester) async {
+    testWidgets('directional margins are resolved with textDirection', (
+      tester,
+    ) async {
       const margin = EdgeInsetsDirectional.fromSTEB(30, 8, 4, 8);
       final rect = await showTooltipAt(
         tester,
@@ -319,8 +322,9 @@ void main() {
               Center(
                 child: AlignedTooltip(
                   controller: controller,
-                  scrollController:
-                      passScrollController ? scrollController : null,
+                  scrollController: passScrollController
+                      ? scrollController
+                      : null,
                   content: content(const Size(100, 550)),
                   child: target(),
                 ),
@@ -336,15 +340,17 @@ void main() {
       return tester.getRect(contentFinder);
     }
 
-    testWidgets('without it the content is constrained to the screen',
-        (tester) async {
+    testWidgets('without it the content is constrained to the screen', (
+      tester,
+    ) async {
       final rect = await showInList(tester, passScrollController: false);
       // 600 - 520 (target center) - 20 (half target) - 16 (tail) - 8 (margin)
       expect(rect, const Rect.fromLTWH(350, 556, 100, 36));
     });
 
-    testWidgets('with it the content may use the scrollable space',
-        (tester) async {
+    testWidgets('with it the content may use the scrollable space', (
+      tester,
+    ) async {
       final rect = await showInList(tester, passScrollController: true);
       expect(rect, const Rect.fromLTWH(350, 556, 100, 550));
     });
@@ -475,8 +481,9 @@ void main() {
       expect(left, const Rect.fromLTWH(308, 336, 100, 40));
     });
 
-    testWidgets('the side is chosen with the space of the overlay',
-        (tester) async {
+    testWidgets('the side is chosen with the space of the overlay', (
+      tester,
+    ) async {
       // There is enough space on the screen, but not in the overlay.
       final above = await showInNestedNavigator(
         tester,
@@ -558,13 +565,10 @@ void main() {
       ),
       (
         'a LayoutBuilder',
-        LayoutBuilder(builder: (_, __) => const SizedBox(height: 40)),
+        LayoutBuilder(builder: (_, _) => const SizedBox(height: 40)),
       ),
       ('a text field', const TextField()),
-      (
-        'an infinite width',
-        const SizedBox(width: double.infinity, height: 40),
-      ),
+      ('an infinite width', const SizedBox(width: double.infinity, height: 40)),
     ]) {
       testWidgets(name, (tester) async {
         for (final direction in AxisDirection.values) {
@@ -613,8 +617,9 @@ void main() {
       }
     });
 
-    testWidgets('does not throw if there is none on the other axis either',
-        (tester) async {
+    testWidgets('does not throw if there is none on the other axis either', (
+      tester,
+    ) async {
       for (final direction in AxisDirection.values) {
         final rect = await showTooltipAt(
           tester,

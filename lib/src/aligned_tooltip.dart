@@ -4,7 +4,7 @@ import 'package:aligned_tooltip/aligned_tooltip.dart';
 import 'package:aligned_tooltip/src/models/target_information.dart';
 import 'package:aligned_tooltip/src/positioned_tooltip.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 
 part 'aligned_tooltip_entry.dart';
@@ -130,7 +130,7 @@ class AlignedTooltip extends StatefulWidget implements AlignedTooltipInterface {
 
   @override
   final Widget Function(BuildContext, Animation<double>, VoidCallback)?
-      barrierBuilder;
+  barrierBuilder;
 
   @override
   final Duration? hoverShowDuration;
@@ -435,7 +435,7 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
 
   /// The value of [AlignedTooltipInterface.barrierBuilder].
   late Widget Function(BuildContext, Animation<double>, VoidCallback)?
-      barrierBuilder;
+  barrierBuilder;
 
   // These properties are specific to aligned_tooltip
   late AlignedTooltipController _controller;
@@ -473,10 +473,7 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
   /// This sucker just gives the controller the newest versions of the
   /// callbacks we have in this state.
   void _attachController(AlignedTooltipController controller) {
-    controller.attach(
-      showTooltip: _showTooltip,
-      hideTooltip: _hideTooltip,
-    );
+    controller.attach(showTooltip: _showTooltip, hideTooltip: _hideTooltip);
   }
 
   @override
@@ -499,7 +496,8 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
       if (oldController == null) {
         _controller.dispose();
       }
-      _controller = newController ??
+      _controller =
+          newController ??
           AlignedTooltipController(
             value: hasEntry ? TooltipStatus.isShowing : TooltipStatus.isHidden,
           );
@@ -541,8 +539,9 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
 
     _hasBindingListeners = false;
 
-    GestureBinding.instance.pointerRouter
-        .removeGlobalRoute(_handlePointerEvent);
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(
+      _handlePointerEvent,
+    );
   }
 
   void _handleStatusChanged(AnimationStatus status) {
@@ -798,19 +797,23 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
   Widget build(BuildContext context) {
     final tooltipTheme = TooltipTheme.of(context);
 
-    waitDuration = widget.waitDuration ??
+    waitDuration =
+        widget.waitDuration ??
         tooltipTheme.waitDuration ??
         _defaultWaitDuration;
-    showDuration = widget.showDuration ??
+    showDuration =
+        widget.showDuration ??
         tooltipTheme.showDuration ??
         _defaultShowDuration;
-    hoverShowDuration = widget.hoverShowDuration ??
+    hoverShowDuration =
+        widget.hoverShowDuration ??
         widget.showDuration ??
         tooltipTheme.showDuration ??
         _defaultHoverShowDuration;
     triggerMode =
         widget.triggerMode ?? tooltipTheme.triggerMode ?? _defaultTriggerMode;
-    enableFeedback = widget.enableFeedback ??
+    enableFeedback =
+        widget.enableFeedback ??
         tooltipTheme.enableFeedback ??
         _defaultEnableFeedback;
     barrierDismissible = widget.barrierDismissible;
@@ -827,13 +830,13 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
         onLongPress: widget.isModal
             ? null
             : (triggerMode == TooltipTriggerMode.longPress)
-                ? _handlePress
-                : null,
+            ? _handlePress
+            : null,
         onTap: widget.isModal
             ? _showTooltip
             : (triggerMode == TooltipTriggerMode.tap)
-                ? _handlePress
-                : null,
+            ? _handlePress
+            : null,
         excludeFromSemantics: true,
         child: widget.child,
       );
@@ -850,10 +853,7 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
       }
     }
 
-    return CompositedTransformTarget(
-      link: _layerLink,
-      child: result,
-    );
+    return CompositedTransformTarget(link: _layerLink, child: result);
   }
 
   Widget _createSkrim() {
@@ -878,7 +878,8 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
     // if that child changes then this information will be stale.
     final targetInformation = _getTargetInformation(context);
     final theme = Theme.of(context);
-    final textDirection = widget.textDirection ??
+    final textDirection =
+        widget.textDirection ??
         Directionality.maybeOf(context) ??
         TextDirection.ltr;
     final defaultShadow = Shadow(
@@ -971,10 +972,7 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
       showWhenUnlinked: widget.showWhenUnlinked,
       offset: targetInformation.offsetToTarget,
       link: _layerLink,
-      child: FadeTransition(
-        opacity: _fadeAnimation,
-        child: result,
-      ),
+      child: FadeTransition(opacity: _fadeAnimation, child: result),
     );
   }
 
@@ -1014,10 +1012,6 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
       -target.dy + targetSize.height / 2,
     );
 
-    return TargetInformation(
-      targetSize,
-      target,
-      offsetToTarget,
-    );
+    return TargetInformation(targetSize, target, offsetToTarget);
   }
 }
