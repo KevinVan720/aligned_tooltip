@@ -1,5 +1,5 @@
 import 'package:aligned_tooltip/aligned_tooltip.dart';
-import 'package:aligned_tooltip/src/positioned_tooltip.dart';
+import 'package:aligned_tooltip/src/tooltip_bubble.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -172,6 +172,45 @@ void main() {
     });
   });
 
+  testWidgets('the functions of a controller can be used as callbacks', (
+    tester,
+  ) async {
+    final controller = AlignedTooltipController();
+    addTearDown(controller.dispose);
+    expect(controller.showTooltip, throwsStateError);
+    expect(controller.hideTooltip, throwsStateError);
+
+    // The button is built before the tooltip is attached to the controller, and
+    // is not built again afterwards.
+    await tester.pumpWidget(
+      app(
+        AlignedTooltip(
+          controller: controller,
+          isModal: true,
+          triggerMode: TooltipTriggerMode.manual,
+          content: TextButton(
+            key: contentKey,
+            onPressed: controller.hideTooltip,
+            child: const Text('Close'),
+          ),
+          child: TextButton(
+            onPressed: controller.showTooltip,
+            child: const Text('Open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pump(Duration.zero);
+    await tester.pump(kFadeIn);
+    expect(tester.takeException(), isNull);
+    expect(contentFinder, findsOneWidget);
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(contentFinder, findsNothing);
+  });
+
   group('rebuilding the tooltip', () {
     testWidgets('while visible updates the content', (tester) async {
       final controller = AlignedTooltipController();
@@ -213,7 +252,7 @@ void main() {
       await tester.pumpWidget(build(Colors.red));
       await show(tester, controller);
       expect(
-        tester.renderObject(find.byType(PositionedTooltip)),
+        tester.renderObject(find.byType(TooltipBubble)),
         paints
           ..shadow()
           ..path(color: Colors.red),
@@ -222,7 +261,7 @@ void main() {
       await tester.pumpWidget(build(Colors.blue));
       await tester.pump();
       expect(
-        tester.renderObject(find.byType(PositionedTooltip)),
+        tester.renderObject(find.byType(TooltipBubble)),
         paints
           ..shadow()
           ..path(color: Colors.blue),

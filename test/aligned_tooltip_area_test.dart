@@ -275,6 +275,52 @@ void main() {
     expect(otherDismissed, 0);
   });
 
+  testWidgets('showing another entry replaces the visible tooltip', (
+    tester,
+  ) async {
+    final first = AlignedTooltipController();
+    addTearDown(first.dispose);
+    final second = AlignedTooltipController();
+    addTearDown(second.dispose);
+    final dismissed = <String>[];
+    Widget entry(String name, AlignedTooltipController controller) {
+      return AlignedTooltipEntry(
+        controller: controller,
+        isModal: true,
+        onDismiss: () => dismissed.add(name),
+        content: Text(name),
+        child: const SizedBox(width: 40, height: 40),
+      );
+    }
+
+    await tester.pumpWidget(
+      area([
+        Positioned(left: 100, top: 280, child: entry('first', first)),
+        Positioned(left: 600, top: 280, child: entry('second', second)),
+      ]),
+    );
+    first.showTooltip();
+    await pumpShowTimer(tester);
+    await tester.pump(kFadeIn);
+    expect(find.text('first'), findsOneWidget);
+
+    second.showTooltip();
+    await pumpShowTimer(tester);
+    await tester.pump(kFadeIn);
+    expect(find.text('first'), findsNothing);
+    expect(find.text('second'), findsOneWidget);
+    expect(dismissed, ['first']);
+    expect(first.value, TooltipStatus.isHidden);
+    expect(second.value, TooltipStatus.isShowing);
+
+    // The first one can be shown again.
+    first.showTooltip();
+    await pumpShowTimer(tester);
+    await tester.pump(kFadeIn);
+    expect(find.text('first'), findsOneWidget);
+    expect(dismissed, ['first', 'second']);
+  });
+
   testWidgets('disposing the visible entry removes the tooltip', (
     tester,
   ) async {

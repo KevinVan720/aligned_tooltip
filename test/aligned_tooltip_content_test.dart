@@ -1,5 +1,5 @@
 import 'package:aligned_tooltip/aligned_tooltip.dart';
-import 'package:aligned_tooltip/src/positioned_tooltip.dart';
+import 'package:aligned_tooltip/src/tooltip_bubble.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -285,7 +285,7 @@ void main() {
     );
 
     Color bubbleColor(WidgetTester tester) => tester
-        .widget<PositionedTooltip>(find.byType(PositionedTooltip))
+        .widget<TooltipBubble>(find.byType(TooltipBubble))
         .backgroundColor;
 
     testWidgets('the theme of the target', (tester) async {
@@ -385,9 +385,7 @@ void main() {
       await show(tester);
       expect(Directionality.of(contentContext), TextDirection.rtl);
       expect(
-        tester
-            .widget<PositionedTooltip>(find.byType(PositionedTooltip))
-            .textDirection,
+        tester.widget<TooltipBubble>(find.byType(TooltipBubble)).textDirection,
         TextDirection.rtl,
       );
 

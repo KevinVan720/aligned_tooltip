@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:aligned_tooltip/aligned_tooltip.dart';
 import 'package:aligned_tooltip/src/models/target_information.dart';
 import 'package:aligned_tooltip/src/positioned_tooltip.dart';
+import 'package:aligned_tooltip/src/tooltip_bubble.dart';
 import 'package:aligned_tooltip/src/tooltip_trigger_semantics.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,9 +63,6 @@ class AlignedTooltip extends StatefulWidget implements AlignedTooltipInterface {
     this.onDismiss,
     this.onShow,
     this.controller,
-    // TODO: With the new [triggerMode] field isModal's only function is to keep
-    // the tooltip open. But in that case, it seems like we can create a new
-    // more narrow field in favor.
     this.isModal = false,
     this.waitDuration,
     this.showDuration,
@@ -335,7 +333,6 @@ class _AlignedTooltipOverlayState extends AlignedTooltipState<OverlayEntry> {
 ///
 /// [T] is the type of the entries inserted in the tree to show the tooltip:
 /// [OverlayEntry] for [AlignedTooltip] and [Widget] for [AlignedTooltipEntry].
-// TODO: This looks more idiomatic as a mixin.
 abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
     with SingleTickerProviderStateMixin {
   /// Abstract constructor, for the states of [AlignedTooltip] and
@@ -468,6 +465,7 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
   late AlignedTooltipController _controller;
   bool _hasBindingListeners = false;
   final _layerLink = LayerLink();
+  final _placement = TooltipPlacement();
 
   @override
   void initState() {
@@ -1085,52 +1083,47 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
             ),
           );
 
-          if (scrollController != null) {
-            return AnimatedBuilder(
-              animation: scrollController,
+          final bubble = widget.animatedTransitionBuilder(
+            context,
+            _fadeAnimation,
+            TooltipBubble(
+              placement: _placement,
+              targetSize: targetInformation.size,
+              offset: widget.offset,
+              borderRadius: widget.borderRadius,
+              tailBaseWidth: widget.tailBaseWidth,
+              tailLength: widget.tailLength,
+              tailBuilder: widget.tailBuilder,
+              textDirection: textDirection,
+              backgroundColor: widget.backgroundColor ?? theme.cardColor,
+              shadow: widget.shadow ?? defaultShadow,
+              elevation: widget.elevation,
               child: wrappedChild,
-              builder: (context, child) {
-                return PositionedTooltip(
-                  animatedTransitionBuilder: widget.animatedTransitionBuilder,
-                  margin: widget.margin,
-                  targetSize: targetInformation.size,
-                  target: targetInformation.target,
-                  offset: widget.offset,
-                  preferredDirection: widget.preferredDirection,
-                  offsetToTarget: targetInformation.offsetToTarget,
-                  borderRadius: widget.borderRadius,
-                  tailBaseWidth: widget.tailBaseWidth,
-                  tailLength: widget.tailLength,
-                  tailBuilder: widget.tailBuilder,
-                  backgroundColor: widget.backgroundColor ?? theme.cardColor,
-                  textDirection: textDirection,
-                  shadow: widget.shadow ?? defaultShadow,
-                  elevation: widget.elevation,
-                  scrollPosition: scrollController.position,
-                  child: child!,
-                );
-              },
+            ),
+          );
+
+          Widget position(ScrollPosition? scrollPosition) {
+            return PositionedTooltip(
+              placement: _placement,
+              margin: widget.margin,
+              targetSize: targetInformation.size,
+              target: targetInformation.target,
+              offset: widget.offset,
+              preferredDirection: widget.preferredDirection,
+              tailLength: widget.tailLength,
+              textDirection: textDirection,
+              scrollPosition: scrollPosition,
+              child: bubble,
             );
           }
 
-          return PositionedTooltip(
-            animatedTransitionBuilder: widget.animatedTransitionBuilder,
-            margin: widget.margin,
-            targetSize: targetInformation.size,
-            target: targetInformation.target,
-            offset: widget.offset,
-            preferredDirection: widget.preferredDirection,
-            offsetToTarget: targetInformation.offsetToTarget,
-            borderRadius: widget.borderRadius,
-            tailBaseWidth: widget.tailBaseWidth,
-            tailLength: widget.tailLength,
-            tailBuilder: widget.tailBuilder,
-            backgroundColor: widget.backgroundColor ?? theme.cardColor,
-            textDirection: textDirection,
-            shadow: widget.shadow ?? defaultShadow,
-            elevation: widget.elevation,
-            scrollPosition: null,
-            child: wrappedChild,
+          if (scrollController == null) {
+            return position(null);
+          }
+          return ListenableBuilder(
+            listenable: scrollController,
+            builder: (context, _) =>
+                position(_getScrollPosition(scrollController)),
           );
         },
       ),
@@ -1147,8 +1140,22 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
       showWhenUnlinked: widget.showWhenUnlinked,
       offset: targetInformation.offsetToTarget,
       link: _layerLink,
-      child: FadeTransition(opacity: _fadeAnimation, child: result),
+      child: result,
     );
+  }
+
+  /// The position of the scroll view that uses [controller], or null if it is
+  /// not known: the controller might not be attached to a scroll view (yet), or
+  /// to several ones.
+  static ScrollPosition? _getScrollPosition(ScrollController controller) {
+    final positions = controller.positions;
+    if (positions.length != 1) {
+      return null;
+    }
+    final position = positions.single;
+    return position.hasPixels && position.hasContentDimensions
+        ? position
+        : null;
   }
 
   /// Whether the target is in a [Theme] that the tooltip is not in.
@@ -1179,9 +1186,6 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
       targetSize.center(Offset.zero),
       ancestor: _hostContext?.findRenderObject(),
     );
-    // TODO: Instead of this, change the alignment on
-    // [CompositedTransformFollower]. That way we can allow a user configurable
-    // alignment on where the tooltip ends up.
     final offsetToTarget = Offset(
       -target.dx + targetSize.width / 2,
       -target.dy + targetSize.height / 2,

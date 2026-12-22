@@ -2,21 +2,21 @@ import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:aligned_tooltip/src/models/aligned_controller.dart';
-import 'package:aligned_tooltip/src/positioned_tooltip.dart';
+import 'package:aligned_tooltip/src/tooltip_bubble.dart';
 
 /// Signature of a function that wraps the [content] of a tooltip.
 typedef ContentBuilder = Widget Function(BuildContext context, Widget content);
 
 /// {@template aligned_tooltip.overlay.constructor}
-/// A widget to display a tooltip over target widget. The tooltip can be
-/// displayed on any axis of the widget and fallback to the opposite axis if
-/// the tooltip does cannot fit its content. The tooltip can will be dismissed
-/// by waiting a specified time or again tapping on the target widger or
-/// anywhere on the screen.
+/// A widget that shows a tooltip next to its [child].
 ///
-/// Keep in mind there are different behaviours for the tooltip when [isModal]
-/// is set to true. The effect is to mimic the behavior of a traditional modal
-/// that is only closed by tapping on the target widget or outside the screen.
+/// The tooltip is placed on the [preferredDirection] side of the [child], or
+/// on the opposite side if its [content] does not fit there. It is dismissed
+/// after [showDuration], when the mouse leaves, or by a tap anywhere else.
+///
+/// If [isModal] is true, the tooltip behaves like a dialog instead: it stays
+/// open until the user taps the barrier behind it, presses escape or goes
+/// back, or until it is closed with a [controller].
 /// {@endtemplate}
 ///
 /// This is the interface implemented by [AlignedTooltip] and
@@ -67,22 +67,20 @@ abstract class AlignedTooltipInterface extends StatefulWidget {
       ..close();
   }
 
-  /// Imperitive controller for handling the state the interface is in. If one
-  /// is not provided a controller will be made.
+  /// Shows and hides the tooltip programmatically, and tells whether it is
+  /// shown. It must be disposed by its owner.
   AlignedTooltipController? get controller;
 
-  /// The content of the tooltip. Content must be collapsed so it does not
-  /// exceed it's constraints. The content's intrinsic `size` is used to first
-  /// to get the quadrant of the tooltip. It is then layed out with those
-  /// quadrant constraints limiting its size.
+  /// The content of the tooltip.
   ///
-  /// If no [scrollController] is provided, the content will be constrained by
-  /// the immediate viewport quadrant it is placed in. Note that
-  /// [preferredDirection] is not the final [AxisDirection] but may be placed
-  /// opposite.
+  /// It can be at most as large as the space on the side of the [child] that it
+  /// is placed on. Content that expands, like a [Column] with
+  /// [MainAxisSize.max], fills that space. With a [scrollController], the
+  /// hidden part of the scroll view counts as space as well.
   ///
-  /// If a [scrollController] is provided, the layout algorithm will add
-  /// `extentBefore` or `extentAfter` to the constraints calculations.
+  /// The intrinsic size of the content decides on which side it fits. Content
+  /// that has no intrinsic size, because it contains a [LayoutBuilder] or a
+  /// [ListView] for example, is laid out twice instead.
   ///
   /// The content can be interactive. A tooltip that is not modal stays open
   /// while its content is pressed, and while the mouse is over it if it closes
@@ -93,8 +91,8 @@ abstract class AlignedTooltipInterface extends StatefulWidget {
   /// The content uses the [Theme] of the [child].
   Widget get content;
 
-  /// The child widget the tooltip will hover over. This widget does not need
-  /// any event handling logic as it will be wrapped necessary handlers.
+  /// The target of the tooltip. It does not need to handle any gestures to show
+  /// the tooltip.
   ///
   /// This widget will trigger the tooltip either through an `onTap` in the
   /// `isModal` is true case, or through a long press or a tap (see
@@ -110,8 +108,8 @@ abstract class AlignedTooltipInterface extends StatefulWidget {
   VoidCallback? get onShow;
 
   /// If true, once the tooltip is opened, it will not close after a set
-  /// duration. It will instead instead stay on the screen until either the
-  /// `scrim` is clicked or it is forcibly closed
+  /// duration. It stays on the screen until the barrier is tapped or it is
+  /// closed in another way.
   bool get isModal;
 
   /// The length of time that a pointer must hover over a tooltip's widget
@@ -248,7 +246,7 @@ abstract class AlignedTooltipInterface extends StatefulWidget {
   /// target + [offset] to the nearest edge of the tooltip.
   double get tailLength;
 
-  /// The base length of the tooltip on the edge of the tooltip
+  /// The width of the tail where it meets the bubble.
   double get tailBaseWidth;
 
   /// Defines how the path of the tail is built. The two options currently
@@ -256,15 +254,26 @@ abstract class AlignedTooltipInterface extends StatefulWidget {
   /// [defaultBezierTailBuilder], but you may just as easily provide your own.
   TailBuilder get tailBuilder;
 
-  /// A customizable builder that can be used to define the transition the
-  /// tooltip uses when animating into view.
+  /// Builds the transition that shows and hides the tooltip.
   ///
-  /// Currently not used: the tooltip always fades in and out, see [curve],
-  /// [reverseCurve], [fadeInDuration] and [fadeOutDuration].
+  /// The animation goes from 0.0 to 1.0 when the tooltip is shown, and back when
+  /// it is hidden. It already uses [curve] and [reverseCurve], and takes
+  /// [fadeInDuration] and [fadeOutDuration]. The `child` is the whole bubble with
+  /// its tail, and has the size of the bubble. It must be part of the returned
+  /// widget:
+  ///
+  /// ```dart
+  ///   animatedTransitionBuilder: (context, animation, child) {
+  ///     return FadeTransition(
+  ///       opacity: animation,
+  ///       child: ScaleTransition(scale: animation, child: child),
+  ///     );
+  ///   },
+  /// ```
+  ///
+  /// Defaults to [defaultAnimatedTransitionBuilder], a fade.
   AnimatedTransitionBuilder get animatedTransitionBuilder;
 
-  // TODO: The tail should be able to be colored a different color but should
-  // default to this color.
   /// The background color of the tooltip. This includes the tail.
   ///
   /// Defaults to the [ThemeData.cardColor] of the ambient [Theme].
@@ -276,21 +285,25 @@ abstract class AlignedTooltipInterface extends StatefulWidget {
   /// Defaults to the ambient [Directionality].
   TextDirection? get textDirection;
 
-  /// A custom shadow that can be used to add behind the tooltip
+  /// The [Shadow.color] and [Shadow.offset] of the shadow behind the tooltip.
+  ///
+  /// The blur is defined by the [elevation]: [Shadow.blurRadius] is not used.
   ///
   /// Defaults to a shadow of the [ThemeData.shadowColor] of the ambient
   /// [Theme].
   Shadow? get shadow;
 
-  /// When the target of the tooltip, the [child], goes out of the viewport
-  /// whether the content dissapears along with it is determined by this
-  /// property.
+  /// Whether the tooltip stays visible when the [child] is not painted anymore,
+  /// for example because it was scrolled out of the viewport.
   bool get showWhenUnlinked;
 
-  /// If passed, this will no longer bound the tooltip to the immediate
-  /// viewport but to the space allotted by the ScrollView it is in. For
-  /// example, if the tooltip happens to go beyond its quadrant but there is
-  /// scroll space beneath it the bounds will accomadate it.
+  /// The controller of the scroll view the [child] is in.
+  ///
+  /// If given, the tooltip can also use the hidden part of the scroll view: it
+  /// may go beyond the edge of the screen if the user can scroll there to read
+  /// the rest of it.
+  ///
+  /// It is ignored while it is not attached to exactly one scroll view.
   ScrollController? get scrollController;
 
   /// The name of the action that shows the tooltip for VoiceOver on iOS.
