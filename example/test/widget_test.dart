@@ -55,6 +55,12 @@ void main() {
     expect(tip, findsNothing);
   });
 
+  testWidgets('the outlined tooltip opens with a tap', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    await open(tester, find.text('Draft'));
+    expect(find.text('Saved 5 minutes ago'), findsOneWidget);
+  });
+
   testWidgets('the list in the tooltip can be scrolled', (tester) async {
     await tester.pumpWidget(const MyApp());
     await open(tester, find.text('9 people'));

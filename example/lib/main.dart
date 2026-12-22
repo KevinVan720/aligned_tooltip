@@ -62,6 +62,11 @@ class GalleryPage extends StatelessWidget {
                 description: 'A curved tail, and a bubble that pops up.',
                 child: CustomLookExample(),
               ),
+              const Example(
+                title: 'Border',
+                description: 'An outline that includes the tail.',
+                child: BorderExample(),
+              ),
               const DirectionExample(),
               Example(
                 title: 'Below the app bar',
@@ -330,6 +335,32 @@ class CustomLookExample extends StatelessWidget {
           semanticLabel: 'Celebrate',
         ),
       ),
+    );
+  }
+}
+
+/// An outlined tooltip without a shadow.
+class BorderExample extends StatelessWidget {
+  const BorderExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return AlignedTooltip(
+      triggerMode: TooltipTriggerMode.tap,
+      preferredDirection: AxisDirection.up,
+      backgroundColor: colors.surface,
+      borderSide: BorderSide(color: colors.primary, width: 2),
+      borderRadius: BorderRadius.circular(8),
+      elevation: 0,
+      tailLength: 10,
+      tailBaseWidth: 20,
+      content: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Text('Saved 5 minutes ago'),
+      ),
+      child: const Chip(label: Text('Draft')),
     );
   }
 }

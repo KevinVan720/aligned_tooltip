@@ -38,7 +38,8 @@ class TooltipPlacement {
   }
 }
 
-/// Paints the background, the shadow and the tail of a tooltip behind [child].
+/// Paints the background, the shadow and the tail of a tooltip behind [child],
+/// and the border on top of it.
 class TooltipBubble extends SingleChildRenderObjectWidget {
   /// Creates the bubble of a tooltip.
   const TooltipBubble({
@@ -48,6 +49,7 @@ class TooltipBubble extends SingleChildRenderObjectWidget {
     required this.targetSize,
     required this.offset,
     required this.borderRadius,
+    required this.borderSide,
     required this.tailBaseWidth,
     required this.tailLength,
     required this.tailBuilder,
@@ -68,6 +70,9 @@ class TooltipBubble extends SingleChildRenderObjectWidget {
 
   /// The border radius of the bubble.
   final BorderRadiusGeometry borderRadius;
+
+  /// The line along the inside of the edge of the bubble and the tail.
+  final BorderSide borderSide;
 
   /// The width of the tail where it meets the bubble.
   final double tailBaseWidth;
@@ -97,6 +102,7 @@ class TooltipBubble extends SingleChildRenderObjectWidget {
       targetSize: targetSize,
       offset: offset,
       borderRadius: borderRadius,
+      borderSide: borderSide,
       tailBaseWidth: tailBaseWidth,
       tailLength: tailLength,
       tailBuilder: tailBuilder,
@@ -117,6 +123,7 @@ class TooltipBubble extends SingleChildRenderObjectWidget {
       ..targetSize = targetSize
       ..offset = offset
       ..borderRadius = borderRadius
+      ..borderSide = borderSide
       ..tailBaseWidth = tailBaseWidth
       ..tailLength = tailLength
       ..tailBuilder = tailBuilder
@@ -135,6 +142,7 @@ class RenderTooltipBubble extends RenderProxyBox {
     required this._targetSize,
     required this._offset,
     required this._borderRadius,
+    required this._borderSide,
     required this._tailBaseWidth,
     required this._tailLength,
     required this._tailBuilder,
@@ -183,6 +191,15 @@ class RenderTooltipBubble extends RenderProxyBox {
   set borderRadius(BorderRadiusGeometry value) {
     if (_borderRadius == value) return;
     _borderRadius = value;
+    markNeedsPaint();
+  }
+
+  /// See [TooltipBubble.borderSide].
+  BorderSide get borderSide => _borderSide;
+  BorderSide _borderSide;
+  set borderSide(BorderSide value) {
+    if (_borderSide == value) return;
+    _borderSide = value;
     markNeedsPaint();
   }
 
@@ -268,25 +285,51 @@ class RenderTooltipBubble extends RenderProxyBox {
     final rect = offset & size;
 
     // A tooltip without content has no bubble either.
-    if (!rect.isEmpty) {
-      final radius = borderRadius.resolve(textDirection);
-      final path = Path()
-        ..addRRect(radius.toRRect(rect))
-        ..addPath(
-          _buildTail(
-            rect: rect,
-            radius: radius,
-            target: offset + placement.target,
-          ),
-          Offset.zero,
-        );
-
-      context.canvas
-        ..drawShadow(path.shift(shadow.offset), shadow.color, elevation, false)
-        ..drawPath(path, Paint()..color = backgroundColor);
+    if (rect.isEmpty) {
+      super.paint(context, offset);
+      return;
     }
 
+    final radius = borderRadius.resolve(textDirection);
+    final bubble = Path()..addRRect(radius.toRRect(rect));
+    final tail = _buildTail(
+      rect: rect,
+      radius: radius,
+      target: offset + placement.target,
+    );
+    final path = Path.from(bubble)..addPath(tail, Offset.zero);
+
+    context.canvas
+      ..drawShadow(path.shift(shadow.offset), shadow.color, elevation, false)
+      ..drawPath(path, Paint()..color = backgroundColor);
+
     super.paint(context, offset);
+
+    if (borderSide.style != BorderStyle.none) {
+      _paintBorder(
+        context.canvas,
+        // Without the line between the bubble and the tail.
+        Path.combine(PathOperation.union, bubble, tail),
+      );
+    }
+  }
+
+  /// Paints the [borderSide] along the inside of [outline].
+  ///
+  /// This is done on top of the content, like the border of a [Material], so
+  /// that content with a background does not hide it.
+  void _paintBorder(Canvas canvas, Path outline) {
+    final paint = borderSide.toPaint();
+    if (borderSide.width == 0) {
+      // A hairline cannot be split into an inner and an outer half.
+      canvas.drawPath(outline, paint);
+      return;
+    }
+    canvas
+      ..save()
+      ..clipPath(outline)
+      ..drawPath(outline, paint..strokeWidth = borderSide.width * 2)
+      ..restore();
   }
 
   /// Whether [a] and [b] are equal, except for rounding errors.
@@ -435,6 +478,7 @@ class RenderTooltipBubble extends RenderProxyBox {
       ..add(
         DiagnosticsProperty<BorderRadiusGeometry>('borderRadius', borderRadius),
       )
+      ..add(DiagnosticsProperty<BorderSide>('borderSide', borderSide))
       ..add(DoubleProperty('tailBaseWidth', tailBaseWidth))
       ..add(DoubleProperty('tailLength', tailLength))
       ..add(ObjectFlagProperty<TailBuilder>.has('tailBuilder', tailBuilder))
