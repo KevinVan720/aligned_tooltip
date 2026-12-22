@@ -96,14 +96,18 @@ class RenderTooltipTriggerSemantics extends RenderProxyBox {
       return;
     }
 
+    // The target always gets its own node. Otherwise, it would be merged into a
+    // card or a list tile around it. The tap action of the tile would be lost,
+    // and TalkBack would long press the center of the card instead of the
+    // target: it uses a touch for that and not the semantics action.
     if (opensOnTap && target.onTap == null) {
       config
         ..onTap = _handleTap
-        // Otherwise, the label of a list tile around the target would be merged
-        // with this action instead of with the one of the tile.
         ..isSemanticBoundary = true;
     } else if (!target.hasLongPress) {
-      config.onLongPress = _handleTrigger;
+      config
+        ..onLongPress = _handleTrigger
+        ..isSemanticBoundary = true;
       if (defaultTargetPlatform == TargetPlatform.iOS) {
         config.customSemanticsActions = {
           CustomSemanticsAction(label: actionLabel): _handleTrigger,
@@ -114,9 +118,7 @@ class RenderTooltipTriggerSemantics extends RenderProxyBox {
     }
 
     if (target.hasNode) {
-      config
-        ..isSemanticBoundary = true
-        ..isMergingSemanticsOfDescendants = true;
+      config.isMergingSemanticsOfDescendants = true;
     }
   }
 

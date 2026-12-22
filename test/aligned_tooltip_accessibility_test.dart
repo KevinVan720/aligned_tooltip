@@ -156,6 +156,86 @@ void main() {
       expect(contentFinder, findsNothing);
     });
 
+    // To long press, TalkBack and VoiceOver pass the touch on to the app. There
+    // is no semantics action in that case.
+    for (final (name, triggerMode, child)
+        in <(String, TooltipTriggerMode, Widget)>[
+          ('a text', TooltipTriggerMode.longPress, const Text('Target')),
+          ('a text with a tap', TooltipTriggerMode.tap, const Text('Target')),
+          (
+            'a button',
+            TooltipTriggerMode.longPress,
+            TextButton(onPressed: () {}, child: const Text('Target')),
+          ),
+        ]) {
+      testWidgets('keep a tooltip open that is opened by touching $name', (
+        tester,
+      ) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(accessibleNavigation: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        await tester.pumpWidget(
+          app(tooltip(triggerMode: triggerMode, child: child)),
+        );
+        Future<void> press() async {
+          await (triggerMode == TooltipTriggerMode.tap
+              ? tester.tap(find.text('Target'))
+              : tester.longPress(find.text('Target')));
+          await tester.pumpAndSettle();
+        }
+
+        await press();
+        expect(shown, 1);
+        await tester.pump(const Duration(minutes: 1));
+        expect(contentFinder, findsOneWidget);
+
+        // Using the content does not close it either.
+        await tester.tap(contentFinder);
+        await tester.pump(const Duration(minutes: 1));
+        expect(contentFinder, findsOneWidget);
+
+        // The same press closes it, instead of opening it again.
+        await press();
+        expect(contentFinder, findsNothing);
+        expect((shown, dismissed), (1, 1));
+
+        await press();
+        expect(contentFinder, findsOneWidget);
+        expect((shown, dismissed), (2, 1));
+
+        // The semantics action works after a press as well.
+        tester.semantics.performAction(
+          nodeWith('Target'),
+          triggerMode == TooltipTriggerMode.tap
+              ? SemanticsAction.tap
+              : SemanticsAction.longPress,
+        );
+        await tester.pumpAndSettle();
+        expect(contentFinder, findsNothing);
+        expect((shown, dismissed), (2, 2));
+      });
+    }
+
+    testWidgets('close a tooltip opened by touch with the back button', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpSecondPage(tester, tooltip());
+      await tester.longPress(find.text('Target'));
+      await tester.pumpAndSettle();
+      expect(contentFinder, findsOneWidget);
+
+      await pressBack(tester);
+      expect(contentFinder, findsNothing);
+      expect(find.text('Target'), findsOneWidget);
+    });
+
     testWidgets('can still use a button that is the target', (tester) async {
       var pressed = 0;
       await tester.pumpWidget(
@@ -241,6 +321,45 @@ void main() {
         expect(stops(tester), expected, reason: '$triggerMode, $child');
       }
     });
+
+    // TalkBack long presses the center of a node, which has to be the target.
+    for (final (name, builder, title)
+        in <(String, Widget Function(Widget target), String)>[
+          (
+            'a card',
+            (target) =>
+                Card(child: Row(children: [const Text('Title'), target])),
+            'Title: ',
+          ),
+          (
+            'a list tile',
+            (target) => ListTile(
+              onTap: () {},
+              title: const Text('Title'),
+              trailing: target,
+            ),
+            'Title: tap',
+          ),
+        ]) {
+      testWidgets('can long press a target in $name', (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Material(
+              child: Center(
+                child: builder(
+                  tooltip(child: const Icon(Icons.info, semanticLabel: 'Info')),
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(stops(tester), [title, 'Info: longPress']);
+        expect(
+          nodeWith('Info').evaluate().single.rect.size,
+          tester.getSize(find.byType(Icon)),
+        );
+      });
+    }
 
     testWidgets('can use the list tile of a target', (tester) async {
       var tapped = 0;

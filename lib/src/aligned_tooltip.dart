@@ -231,7 +231,7 @@ class _AlignedTooltipOverlayState extends AlignedTooltipState<OverlayEntry> {
   }
 
   bool get _staysOnCoveredRoute =>
-      hasEntry && (skrim != null || _openedBySemantics) && _isRouteCovered;
+      hasEntry && (skrim != null || _openedWithScreenReader) && _isRouteCovered;
 
   @override
   Future<bool> ensureTooltipVisible() async {
@@ -424,10 +424,17 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
 
   bool _pressActivated = false;
 
+  /// Whether assistive technology, like a screen reader, controls the app.
+  bool _isScreenReaderOn = false;
+
   /// Whether the tooltip was opened by assistive technology, like a screen
-  /// reader. There are no pointer events that hide it in that case, so it stays
-  /// open until it is dismissed.
-  bool _openedBySemantics = false;
+  /// reader. It takes time to read and to move to its content, so it stays open
+  /// until it is dismissed.
+  bool _openedWithScreenReader = false;
+
+  /// Whether the current press on the target closed the tooltip, and should not
+  /// open it again.
+  bool _pressClosesTooltip = false;
 
   /// The page this tooltip belongs to, if any.
   ModalRoute<Object?>? _route;
@@ -570,7 +577,7 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
 
     // Other tooltips are hidden by the pointer or by a timer. The back button
     // should still leave the page while they are visible.
-    if (_isOpen && (widget.isModal || _openedBySemantics)) {
+    if (_isOpen && (widget.isModal || _openedWithScreenReader)) {
       final route = _route;
       if (route != null && _dismissOnBack == null) {
         final dismissOnBack = _DismissOnBack(_dismiss);
@@ -651,7 +658,7 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
 
   void _handleStatusChanged(AnimationStatus status) {
     if (status == AnimationStatus.dismissed) {
-      _openedBySemantics = false;
+      _openedWithScreenReader = false;
     }
     _updateDismissHandlers();
 
@@ -811,7 +818,9 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
       _contentPointers.remove(event.pointer);
 
       // While the mouse is over the tooltip, it only closes on exit.
-      if (hasEntry && !(isContentPointer && _isContentHovered)) {
+      if (hasEntry &&
+          !_openedWithScreenReader &&
+          !(isContentPointer && _isContentHovered)) {
         _hideTooltip();
       }
     } else if (event is PointerDownEvent) {
@@ -900,6 +909,24 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
     super.dispose();
   }
 
+  /// Called before [_handlePointerEvent] closes the tooltip.
+  void _handleTargetPointerDown(PointerDownEvent event) {
+    _pressClosesTooltip = _openedWithScreenReader && _isOpen;
+  }
+
+  /// Handles a tap or long press on the target.
+  ///
+  /// This may also come from a screen reader: to long press, TalkBack and
+  /// VoiceOver pass the touch on to the app instead of using a semantics action.
+  void _handleTargetPress() {
+    if (_pressClosesTooltip) {
+      return;
+    }
+
+    _openedWithScreenReader = _isScreenReaderOn;
+    _handlePress();
+  }
+
   Future<void> _handlePress() async {
     _pressActivated = true;
 
@@ -926,13 +953,16 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
     } else if (widget.isModal) {
       _showTooltip();
     } else {
-      _openedBySemantics = true;
+      _openedWithScreenReader = true;
       _handlePress();
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    _isScreenReaderOn =
+        MediaQuery.maybeAccessibleNavigationOf(context) ?? false;
+
     final tooltipTheme = TooltipTheme.of(context);
 
     waitDuration =
@@ -966,20 +996,23 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
       final opensOnTap =
           widget.isModal || triggerMode == TooltipTriggerMode.tap;
 
-      result = GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onLongPress: opensOnTap ? null : _handlePress,
-        onTap: widget.isModal
-            ? _showTooltip
-            : opensOnTap
-            ? _handlePress
-            : null,
-        excludeFromSemantics: true,
-        child: TooltipTriggerSemantics(
-          opensOnTap: opensOnTap,
-          actionLabel: widget.semanticsActionLabel ?? _defaultActionLabel,
-          onTrigger: _handleSemanticsTrigger,
-          child: widget.child,
+      result = Listener(
+        onPointerDown: _handleTargetPointerDown,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onLongPress: opensOnTap ? null : _handleTargetPress,
+          onTap: widget.isModal
+              ? _showTooltip
+              : opensOnTap
+              ? _handleTargetPress
+              : null,
+          excludeFromSemantics: true,
+          child: TooltipTriggerSemantics(
+            opensOnTap: opensOnTap,
+            actionLabel: widget.semanticsActionLabel ?? _defaultActionLabel,
+            onTrigger: _handleSemanticsTrigger,
+            child: widget.child,
+          ),
         ),
       );
 
