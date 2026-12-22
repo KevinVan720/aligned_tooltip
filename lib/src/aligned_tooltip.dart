@@ -81,6 +81,7 @@ class AlignedTooltip extends StatefulWidget implements AlignedTooltipInterface {
     this.offset = 0.0,
     this.elevation = 4.0,
     this.borderRadius = const BorderRadius.all(Radius.circular(6)),
+    this.borderSide = BorderSide.none,
     this.tailLength = 16.0,
     this.tailBaseWidth = 32.0,
     this.tailBuilder = AlignedTooltipInterface.defaultTailBuilder,
@@ -163,6 +164,9 @@ class AlignedTooltip extends StatefulWidget implements AlignedTooltipInterface {
 
   @override
   final BorderRadiusGeometry borderRadius;
+
+  @override
+  final BorderSide borderSide;
 
   @override
   final double tailLength;
@@ -1117,6 +1121,7 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
               targetSize: targetInformation.size,
               offset: widget.offset,
               borderRadius: widget.borderRadius,
+              borderSide: widget.borderSide,
               tailBaseWidth: widget.tailBaseWidth,
               tailLength: widget.tailLength,
               tailBuilder: widget.tailBuilder,

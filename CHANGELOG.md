@@ -1,3 +1,11 @@
+## [0.0.5] - December 22, 2026
+
+This version has the same features and fixes as 0.1.4, which is for apps that use `package:material_ui`.
+
+### Added
+
+* `borderSide` draws a border around the tooltip that follows the bubble and its tail, also with a custom `tailBuilder`. It is painted inside of the edge and on top of the content, and does not change the size of the tooltip. There is no border by default.
+
 ## [0.0.4] - December 22, 2026
 
 This version is for apps that use `package:flutter/material.dart`. It has the same features and fixes as 0.1.3, which is for apps that use `package:material_ui`.
