@@ -1,3 +1,18 @@
+## [0.1.1] - December 21, 2026
+
+### Added
+
+* Screen readers can open tooltips: the target now has a tap or long press action, depending on the `triggerMode` and `isModal`. Activating it again closes the tooltip. If the target is a button, it keeps its own tap action and the tooltip is opened with a long press. A tooltip that was opened this way stays open until it is dismissed, instead of closing after `showDuration`.
+* On iOS, where there is no long press action, VoiceOver offers a "Show tooltip" action instead. Use the new `semanticsActionLabel` to translate it.
+* If your target is an icon, give it a `semanticLabel`: screen readers now stop at it.
+* Screen readers announce the content of a non-modal tooltip when it is shown. For a modal tooltip, they move to its content and cannot reach the page behind the default barrier, like for a dialog.
+* The escape key closes a visible tooltip. If the target is in a dialog, the dialog stays open.
+* The system back button closes a modal tooltip, or a tooltip opened by a screen reader, instead of leaving the page. `Navigator.pop` still pops the page.
+
+### Fixed
+
+* `barrierDismissible: false` is no longer ignored: tapping the barrier or pressing escape does not close the tooltip. If you use it, make sure that there is another way to close the tooltip, such as a button in its content.
+
 ## [0.1.0] - December 21, 2026
 
 ### Breaking changes

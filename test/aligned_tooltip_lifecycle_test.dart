@@ -2,7 +2,6 @@ import 'package:aligned_tooltip/aligned_tooltip.dart';
 import 'package:aligned_tooltip/src/positioned_tooltip.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_utils.dart';
@@ -420,22 +419,6 @@ void main() {
       controller.hideTooltip(immediately: true);
       await tester.pump();
       expect(find.bySemanticsLabel('Tooltip content'), findsNothing);
-      handle.dispose();
-    });
-
-    testWidgets('does not add semantics actions to the target', (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(
-        app(
-          AlignedTooltip(
-            content: const Text('Tooltip content'),
-            child: const Text('Target'),
-          ),
-        ),
-      );
-      final data = tester.getSemantics(find.text('Target')).getSemanticsData();
-      expect(data.hasAction(SemanticsAction.tap), isFalse);
-      expect(data.hasAction(SemanticsAction.longPress), isFalse);
       handle.dispose();
     });
   });

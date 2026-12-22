@@ -73,8 +73,8 @@ void main() {
     expect(dismissed, 1);
   });
 
-  testWidgets('tapping the scrim hides a modal entry '
-      'even with barrierDismissible: false', (tester) async {
+  testWidgets('tapping the scrim does not hide a modal entry '
+      'with barrierDismissible: false', (tester) async {
     await tester.pumpWidget(
       area([
         Positioned(
@@ -99,7 +99,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(kFadeOut);
     await tester.pump();
-    expect(contentFinder, findsNothing);
+    expect(contentFinder, findsOneWidget);
   });
 
   testWidgets('a non-modal entry is shown on long press', (tester) async {

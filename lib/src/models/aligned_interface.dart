@@ -141,20 +141,19 @@ abstract class AlignedTooltipInterface extends StatefulWidget {
   /// [TooltipTriggerMode.longPress].
   TooltipTriggerMode? get triggerMode;
 
-  /// How the default barrier of a modal tooltip handles hit testing.
+  /// Whether a modal tooltip can be dismissed by tapping the barrier or by
+  /// pressing the escape key.
   ///
-  /// Tapping the barrier always dismisses the tooltip, whatever the value of
-  /// this flag. If true (the default), the barrier is hit tested with
-  /// [HitTestBehavior.translucent], otherwise with
-  /// [HitTestBehavior.deferToChild]. With the default barrier, which is filled
-  /// with [barrierColor], the barrier absorbs the tap in both cases: the
-  /// widgets behind it do not receive it.
+  /// Defaults to true. If false, the content should contain a way to close the
+  /// tooltip, for example a button that calls
+  /// [AlignedTooltipController.hideTooltip]. The system back button dismisses
+  /// the tooltip in both cases, like it does for a dialog.
   ///
-  /// A barrier that cannot be dismissed by tapping it may be offered as a
-  /// separate option in a future version. Until then, a [barrierBuilder] can
-  /// be used to build a barrier that ignores taps.
+  /// The barrier absorbs the taps in both cases: the widgets behind it do not
+  /// receive them.
   ///
-  /// Only used when [isModal] is true and [barrierBuilder] is null.
+  /// If [barrierBuilder] is not null, that barrier decides what a tap does, and
+  /// this only applies to the escape key. Only used when [isModal] is true.
   bool get barrierDismissible;
 
   /// A widget to be displayed between the tooltip and app's content.
@@ -293,4 +292,14 @@ abstract class AlignedTooltipInterface extends StatefulWidget {
   /// example, if the tooltip happens to go beyond its quadrant but there is
   /// scroll space beneath it the bounds will accomadate it.
   ScrollController? get scrollController;
+
+  /// The name of the action that shows the tooltip for VoiceOver on iOS.
+  ///
+  /// VoiceOver has no long press action. If the tooltip is opened with a long
+  /// press, or if the [child] is a button that is tapped for something else,
+  /// this action is offered instead.
+  ///
+  /// Defaults to 'Show tooltip'. This is not translated, so set it if your app
+  /// supports other languages.
+  String? get semanticsActionLabel;
 }

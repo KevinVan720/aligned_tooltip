@@ -396,7 +396,8 @@ void main() {
     });
 
     for (final barrierDismissible in [true, false]) {
-      testWidgets('tapping the barrier hides the tooltip '
+      testWidgets('tapping the barrier '
+          '${barrierDismissible ? 'hides' : 'does not hide'} the tooltip '
           '(barrierDismissible: $barrierDismissible)', (tester) async {
         var tapsBehind = 0;
         var dismissed = 0;
@@ -433,26 +434,13 @@ void main() {
         await pumpShowTimer(tester);
         await tester.pump(kFadeIn);
 
-        // The flag only changes the hit test behavior of the barrier.
-        final barrier = tester.widget<GestureDetector>(
-          find.byWidgetPredicate(
-            (widget) =>
-                widget is GestureDetector &&
-                widget.child is Container &&
-                (widget.child! as Container).color == Colors.transparent,
-          ),
-        );
-        expect(
-          barrier.behavior,
-          barrierDismissible
-              ? HitTestBehavior.translucent
-              : HitTestBehavior.deferToChild,
-        );
-
         await tester.tapAt(const Offset(10, 10));
         await pumpHide(tester, const Duration(milliseconds: 100));
-        expect(contentFinder, findsNothing);
-        expect(dismissed, 1);
+        expect(
+          contentFinder,
+          barrierDismissible ? findsNothing : findsOneWidget,
+        );
+        expect(dismissed, barrierDismissible ? 1 : 0);
         // Either way, the opaque barrier absorbs the tap: the widgets behind
         // it do not receive it.
         expect(tapsBehind, 0);
