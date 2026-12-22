@@ -242,6 +242,16 @@ abstract class AlignedTooltipInterface extends StatefulWidget {
   /// The border radius of the tooltip
   BorderRadiusGeometry get borderRadius;
 
+  /// The border of the tooltip. It follows the edge of the bubble and the tail.
+  ///
+  /// The border is painted inside of that edge, on top of the [content], and
+  /// does not change the size of the tooltip. If the content goes up to the
+  /// edge, give it a padding of at least the width of the border.
+  /// [BorderSide.strokeAlign] is not used.
+  ///
+  /// Defaults to [BorderSide.none].
+  BorderSide get borderSide;
+
   /// The length of the tail or the amount of space from the tooltip
   /// target + [offset] to the nearest edge of the tooltip.
   double get tailLength;

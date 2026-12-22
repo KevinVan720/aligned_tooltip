@@ -21,8 +21,8 @@ Tooltips that show any widget, on any side of their target.
 
 | Your app imports | Version |
 | --- | --- |
-| `package:material_ui/material_ui.dart` (Flutter 3.47 or later) | `aligned_tooltip: ^0.1.3` |
-| `package:flutter/material.dart` | `aligned_tooltip: ^0.0.4` |
+| `package:material_ui/material_ui.dart` (Flutter 3.47 or later) | `aligned_tooltip: ^0.1.4` |
+| `package:flutter/material.dart` | `aligned_tooltip: ^0.0.5` |
 
 The two libraries have separate themes, so with the wrong version the tooltips do not use the theme of your app.
 
@@ -135,6 +135,7 @@ AlignedTooltip(
 AlignedTooltip(
   backgroundColor: Colors.indigo,
   borderRadius: BorderRadius.circular(12),
+  borderSide: const BorderSide(color: Colors.white, width: 2),
   elevation: 8,
   tailLength: 12,
   tailBaseWidth: 24,
@@ -146,6 +147,7 @@ AlignedTooltip(
 )
 ```
 
+* `borderSide` follows the edge of the bubble and the tail. It is painted inside of that edge, on top of the content, so give the content a padding of at least the width of the border.
 * `tailBuilder` returns the path of the tail. The one above is curved. For your own, you get the tip and the two points where the tail meets the bubble:
 
   ```dart
