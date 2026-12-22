@@ -1,3 +1,17 @@
+## [0.1.2] - December 22, 2026
+
+### Fixed
+
+* Content without an intrinsic size no longer throws, such as a `LayoutBuilder`, a `ListView` or a `GridView`. In release mode, these tooltips did not go to the side where they fit.
+* `controller.showTooltip` and `controller.hideTooltip` can be used directly as callbacks, for example `onPressed: controller.showTooltip`. This used to throw if the button was built before the tooltip.
+* `animatedTransitionBuilder` is no longer ignored. It animates the bubble together with its tail, and replaces the default fade. If you already pass one, your tooltips will start to use it.
+* A `scrollController` that is not attached to a scroll view, or to several ones, no longer throws. It is ignored until it is attached to exactly one.
+
+### Documentation
+
+* Rewrote the README with a recipe for each feature, and the example as a gallery.
+* Documented all members, and clarified the parameters of `AlignedTooltip`.
+
 ## [0.1.1] - December 21, 2026
 
 ### Added

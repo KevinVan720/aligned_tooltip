@@ -118,7 +118,6 @@ class AlignedTooltipArea extends StatefulWidget {
   State<AlignedTooltipArea> createState() => AlignedTooltipAreaState();
 }
 
-// TODO: Change the logic here eventually to something cleaner.
 /// This parent child works around the fact that the [AlignedTooltipEntry] will
 /// send updates to here and thus manage the state. We must create listenable
 /// wrappers aruond the skrim and entry as otherwise, when we update this parent

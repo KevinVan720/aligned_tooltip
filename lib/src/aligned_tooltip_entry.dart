@@ -157,8 +157,6 @@ class AlignedTooltipEntry extends StatefulWidget
   AlignedTooltipState<Widget> createState() => _AlignedTooltipEntryState();
 }
 
-// TODO: I think I want notifications instead... I'm really not sure
-// https://stackoverflow.com/a/65854697/8213910
 class _AlignedTooltipEntryState extends AlignedTooltipState<Widget> {
   InheritedTooltipArea? area;
 

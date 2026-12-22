@@ -1,102 +1,202 @@
 # aligned_tooltip
 
-`aligned_tooltip` gives you more flexibility over the Flutter standard `Tooltip` by allowing you to set arbitrary content. It also expands on their single axis layout algorithm to fit both vertically and horizontally. The tooltip can be positioned along any axis and will fall back to the opposite side if overflowed.
+[![pub package](https://img.shields.io/pub/v/aligned_tooltip.svg)](https://pub.dev/packages/aligned_tooltip)
+[![CI](https://github.com/KevinVan720/aligned_tooltip/actions/workflows/ci.yml/badge.svg)](https://github.com/KevinVan720/aligned_tooltip/actions/workflows/ci.yml)
 
-## Breaking
+Tooltips that show any widget, on any side of their target.
 
-Right now this package is a direct fork of this package: https://pub.dev/packages/just_the_tooltip. We will update this package to support more features in the future.
+| | |
+| --- | --- |
+| ![A tooltip with a title and a progress bar](https://raw.githubusercontent.com/KevinVan720/aligned_tooltip/main/screenshots/rich_content.png) | ![A modal tooltip with a button, above a dimmed page](https://raw.githubusercontent.com/KevinVan720/aligned_tooltip/main/screenshots/modal.png) |
+| ![A tooltip with a scrollable list](https://raw.githubusercontent.com/KevinVan720/aligned_tooltip/main/screenshots/list.png) | ![A colored tooltip with a curved tail on the left of its target](https://raw.githubusercontent.com/KevinVan720/aligned_tooltip/main/screenshots/custom.png) |
+
+* **Any content:** text, buttons, text fields or scrollable lists.
+* **Any side:** above, below, left or right, with a fallback to the opposite side when there is no space.
+* **Hover, long press, tap or a controller** to open it.
+* **Modal tooltips** with a barrier, for menus and onboarding tips.
+* **Accessible:** works with screen readers, the escape key and the back button.
+* **Follows its target** while the page scrolls.
 
 ## Which version to use
 
 | Your app imports | Version |
 | --- | --- |
-| `package:material_ui/material_ui.dart` (Flutter 3.47 or later) | `aligned_tooltip: ^0.1.0` |
+| `package:material_ui/material_ui.dart` (Flutter 3.47 or later) | `aligned_tooltip: ^0.1.2` |
 | `package:flutter/material.dart` | `aligned_tooltip: ^0.0.3` |
 
 The two libraries have separate themes, so with the wrong version the tooltips do not use the theme of your app.
 
-## Getting Started
+This page describes the latest version. Some of it is not available in 0.0.3, see the [changelog](https://pub.dev/packages/aligned_tooltip/changelog).
+
+## Getting started
+
+Wrap the target in an `AlignedTooltip` and give it some `content`:
 
 ```dart
+import 'package:aligned_tooltip/aligned_tooltip.dart';
+
 AlignedTooltip(
   content: const Padding(
-    padding: EdgeInsets.all(8.0),
-    child: Text(
-      'Bacon ipsum dolor amet kevin turducken brisket pastrami, salami ribeye spare ribs tri-tip sirloin shoulder venison shank burgdoggen chicken pork belly. Short loin filet mignon shoulder rump beef ribs meatball kevin.',
-    ),
+    padding: EdgeInsets.all(8),
+    child: Text('13.5 GB of 15 GB used'),
   ),
-  child: Material(
-    color: Colors.grey.shade800,
-    shape: const CircleBorder(),
-    elevation: 4.0,
-    child: const Padding(
-      padding: EdgeInsets.all(8.0),
-      child: Icon(
-        Icons.add,
-        color: Colors.white,
-      ),
-    ),
-  ),
+  child: const Icon(Icons.info_outline, semanticLabel: 'Storage details'),
 )
 ```
 
-AlignedTooltip needs two arguments. The direct child widget and the content (of the tooltip).  The `child` widget will be wrapped with a `GestureDetector` and a `MouseRegion` that are responsible for showing and hiding the content. By default, the tooltip is shown when the `child` is long pressed or hovered with a mouse; use `triggerMode` (or the ambient `TooltipTheme`) to show it on tap instead. Further handling of the tooltip state can be managed explicitly through a controller:
+By default, the tooltip opens when the target is hovered with a mouse or long pressed. Phone emulators do not support hovering, so use a browser or a desktop app to try it.
 
-If you'd like to create a controller to manage the state of the tooltip, you can do so by defining an instance of a `AlignedTooltipController` and pass it through to constructor. Like other controllers, dispose it when you no longer need it.
+## Recipes
 
-```dart
-final tooltipController = AlignedTooltipController();
-
-child: AlignedTooltip(
-  controller: tooltipController,
-  // ...
-)
-
-void showTooltip() {
-  tooltipController.showTooltip();
-}
-```
-
-The controller itself is a `ValueNotifier` that carries the open/close state of the tooltip. To listen to these changes, add a listener to your controller.
-
-```dart
-@override
-void initState() {
-  super.initState();
-  // Programatically display tooltip after two seconds
-  Future.delayed(const Duration(seconds: 2), () {
-    tooltipController.showTooltip(immediately: false);
-  });
-
-  tooltipController.addListener(() {
-    // Prints the enum value of [TooltipStatus.isShowing] or [TooltipStatus.isHidden]
-    print('controller: ${tooltipController.value}');
-  });
-}
-
-@override
-void dispose() {
-  tooltipController.dispose();
-  super.dispose();
-}
-```
-
-If you'd like to simply react to open or close states, you can pass through `onDismiss` or `onShow` callbacks to the default constructor.
+### Open it with a tap
 
 ```dart
 AlignedTooltip(
-  onDismiss: () {
-    // Maybe continue tutorial?
-  },
-  onShow: () {
-    // Start animation?
-  },
-  content: const Text('Tooltip content'),
-  child: const Icon(Icons.info),
-),
+  triggerMode: TooltipTriggerMode.tap,
+  preferredDirection: AxisDirection.right,
+  content: ...,
+  child: ...,
+)
 ```
 
-Tapping the barrier (the scrim area around a modal tooltip) hides the tooltip. Set `barrierDismissible` to `false` to prevent that, and put a button in the content that calls `controller.hideTooltip()` instead. Either way, the tap does not reach the widgets behind the barrier.
+The tooltip closes after `showDuration`, or with a tap anywhere else. Without a `triggerMode`, the one of the ambient `TooltipTheme` is used.
+
+### Keep it open until it is dismissed
+
+With `isModal`, the tooltip behaves like a dialog. It opens with a tap and closes when the user taps the barrier behind it, presses escape or goes back. It also closes when another page, dialog or menu opens.
+
+```dart
+AlignedTooltip(
+  isModal: true,
+  barrierColor: Colors.black38,
+  content: ...,
+  child: ...,
+)
+```
+
+Set `barrierDismissible` to false if a tap on the barrier or the escape key should not close it. Put a button in the content that closes the tooltip in that case.
+
+### Open and close it from your code
+
+```dart
+class _OnboardingState extends State<Onboarding> {
+  final _controller = AlignedTooltipController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlignedTooltip(
+      controller: _controller,
+      isModal: true,
+      triggerMode: TooltipTriggerMode.manual,
+      content: TextButton(
+        onPressed: _controller.hideTooltip,
+        child: const Text('Got it'),
+      ),
+      child: FilledButton(
+        onPressed: _controller.showTooltip,
+        child: const Text('Start'),
+      ),
+    );
+  }
+}
+```
+
+To open a tooltip together with its page, call `showTooltip` after the first frame.
+
+The controller is a `ValueNotifier` of the `TooltipStatus`, so you can listen to it. If you only want to know when the tooltip opens or closes, use the `onShow` and `onDismiss` callbacks.
+
+### Use buttons and lists in the content
+
+A tooltip that is not modal stays open while its content is pressed or scrolled, and while the mouse is over it. A tap on the content closes it afterwards, except with a mouse. Use `isModal` if it should stay open.
+
+Give lists a height, or set `shrinkWrap`:
+
+```dart
+AlignedTooltip(
+  isModal: true,
+  content: SizedBox(
+    width: 200,
+    height: 220,
+    child: ListView(children: ...),
+  ),
+  child: ...,
+)
+```
+
+### Change how it looks
+
+```dart
+AlignedTooltip(
+  backgroundColor: Colors.indigo,
+  borderRadius: BorderRadius.circular(12),
+  elevation: 8,
+  tailLength: 12,
+  tailBaseWidth: 24,
+  tailBuilder: AlignedTooltipInterface.defaultBezierTailBuilder,
+  animatedTransitionBuilder: (context, animation, child) =>
+      ScaleTransition(scale: animation, child: child),
+  content: ...,
+  child: ...,
+)
+```
+
+* `tailBuilder` returns the path of the tail. The one above is curved. For your own, you get the tip and the two points where the tail meets the bubble:
+
+  ```dart
+  Path buildTail(Offset tip, Offset point2, Offset point3) {
+    return Path()
+      ..moveTo(tip.dx, tip.dy)
+      ..lineTo(point2.dx, point2.dy)
+      ..lineTo(point3.dx, point3.dy)
+      ..close();
+  }
+  ```
+
+* `animatedTransitionBuilder` animates the bubble together with its tail. The default is a fade. `fadeInDuration`, `fadeOutDuration`, `curve` and `reverseCurve` apply to any transition.
+* Set `tailLength` to 0 to hide the tail, and use `offset` to add space between the target and the tooltip.
+
+### Use the hidden part of a scroll view
+
+Tooltips follow their target when it scrolls. If you also pass the `ScrollController` of the list as `scrollController`, the hidden part of the list counts as space for the tooltip. It may then go beyond the edge of the screen, where the user can scroll to.
+
+### Show it below an app bar
+
+An `AlignedTooltip` is above everything else. With an `AlignedTooltipArea`, you decide where in the widget tree the tooltips go. Use an `AlignedTooltipEntry` for the tooltips in that area:
+
+```dart
+Scaffold(
+  appBar: AppBar(title: const Text('It goes under me')),
+  body: AlignedTooltipArea(
+    builder: (context, tooltip, scrim) => Stack(
+      fit: StackFit.expand,
+      children: [
+        ListView(
+          children: [
+            AlignedTooltipEntry(
+              isModal: true,
+              content: ...,
+              child: ...,
+            ),
+          ],
+        ),
+        // The barrier of modal tooltips.
+        scrim,
+        tooltip,
+      ],
+    ),
+  ),
+)
+```
+
+An area shows one tooltip at a time.
+
+<img src="https://raw.githubusercontent.com/KevinVan720/aligned_tooltip/main/screenshots/scrolling_example.gif" width="320" alt="A tooltip that scrolls below the app bar"/>
 
 ## Accessibility
 
@@ -109,121 +209,10 @@ Tapping the barrier (the scrim area around a modal tooltip) hides the tooltip. S
 
 If you use a `barrierBuilder`, give your barrier a semantic label, for example with a `Semantics` widget.
 
-## Customization
+## More
 
-* Modal
+* The [example](https://github.com/KevinVan720/aligned_tooltip/tree/main/example) has a runnable demo of each recipe.
+* The [API reference](https://pub.dev/documentation/aligned_tooltip/latest/) describes all parameters.
+* Issues and pull requests are welcome on [GitHub](https://github.com/KevinVan720/aligned_tooltip/issues).
 
-You can further define how a `Tooltip` will show by defining the `isModal` property. A modal will only open through clicking on the `child` and close by clicking on the background area (referred to as the `skrim` here). A non-modal (the default) is a more traditional tooltip opens and closes on hovers.
-
-A non-modal tooltip stays open while the mouse is over it or while its content is pressed, so its content can contain buttons or links. A tap on the content closes it afterwards, except with a mouse, in which case it closes when the mouse leaves. Use `isModal` if it should stay open.
-
-A modal `AlignedTooltip` is dismissed when another page, dialog or menu is opened over its page.
-
-__Note, phone emulators do not implement mouse controls. To test hover states, use a browser.__
-
-The fallback used when no mouse region is present but `isModal` is false is to only open when long pressed.
-
-<p>  
- <img src="https://raw.githubusercontent.com/KevinVan720/aligned_tooltip/main/screenshots/ezgif-2-f7d77a21f161.gif" width="320" height="568"/>
-</p>
-
-* Tail Builder
-
-If you'd like a custom tail (the nub on the end dialog bubble) drawn on your tooltip, you can pass through your own tailBuilder. The `AlignedTooltipInterface.defaultTailBuilder` (default) shows how to simply draw and return a path for your custom tails:
-
-```dart
-Path defaultTailBuilder(Offset tip, Offset point2, Offset point3) {
-  return Path()
-    ..moveTo(tip.dx, tip.dy)
-    ..lineTo(point2.dx, point2.dy)
-    ..lineTo(point3.dx, point3.dy)
-    ..close();
-}
-```
-
-The library also provides a simple bezier curved tailbuilder `AlignedTooltipInterface.defaultBezierTailBuilder`.
-
-
-* ListViews
-
-The tooltip should also work in lists and follow the target through scrolling. For even more consideration of the available space in ListViews, a `ScrollController` may be passed to the `AlignedTooltip` (as `scrollController`) to give the layout algorithm a hint as to how much space is before and after the scroll axis. This allows tooltips that would otherwise overflow to use up space offscreen in one of the scroll directions.
-
-* Non-Overlay Tooltip
-
-For use cases where the tooltip must be a part the widget tree rather than an overlay there is a `AlignedTooltipEntry`, which must be placed below an `AlignedTooltipArea`.
-
-```dart
-Scaffold(
-  appBar: AppBar(title: const Text('It goes under me')),
-  body: AlignedTooltipArea(
-    builder: (context, tooltip, scrim) {
-      return Stack(
-        fit: StackFit.passthrough,
-        children: [
-          ListView.builder(
-            itemCount: 30,
-            itemBuilder: (context, index) {
-              if (index == 15) {
-                return AlignedTooltipEntry(
-                  tailLength: 10.0,
-                  preferredDirection: AxisDirection.down,
-                  isModal: true,
-                  margin: const EdgeInsets.all(20.0),
-                  content: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        height: 120,
-                        color: Colors.blue,
-                        width: double.infinity,
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Quia ducimus eius magni voluptatibus ut veniam ducimus. Ullam ab qui voluptatibus quos est in. Maiores eos ab magni tempora praesentium libero. Voluptate architecto rerum vel sapiente ducimus aut cumque quibusdam. Consequatur illo et quos vel cupiditate quis dolores at.',
-                      ),
-                    ],
-                  ),
-                  child: const Material(
-                    color: Colors.blue,
-                    shape: CircleBorder(),
-                    elevation: 4.0,
-                    child: Padding(
-                      padding: EdgeInsets.all(8.0),
-                      child: Icon(
-                        Icons.touch_app,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                );
-              }
-
-              return ListTile(title: Text('Item $index'));
-            },
-          ),
-          // In the case of no scrim showing, this will return an SizedBox.shrink
-          scrim,
-          // In the case of no scrim showing, this will return an SizedBox.shrink
-          tooltip,
-        ],
-      );
-    },
-  ),
-);
-```
-
-This will give you the positioned tooltip and scrim (an empty gesture detector that catches tap events and closes the tooltip, only used by modal tooltips) for you to enter into the tree however you like. By doing this, you can make tooltips that are visually "under" other parts of the UI such as the appbar in the above example. An area shows one tooltip at a time.
-
-<p>  
- <img src="https://raw.githubusercontent.com/KevinVan720/aligned_tooltip/main/screenshots/scrolling_example.gif" width="320" height="568"/>
-</p>
-
-API subject to change.
-
-## Contributing
-
-Issues and PRs welcome. Unless otherwise specified, all contributions to this lib will be under MIT license.
-
-## Help wanted
-
-If you're interested in becoming a contributor with push rights please ping me and we can talk about how to get you started ! :)
+This package started as a fork of [just_the_tooltip](https://pub.dev/packages/just_the_tooltip).

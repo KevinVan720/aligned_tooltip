@@ -4,5 +4,7 @@
 build/
 **/doc/api/
 **/failures/
-screenshots/
+# Only used by the README, which links to them on GitHub.
+screenshots/*.gif
+screenshots/bezierCurve.png
 example/ios/Flutter/ephemeral/
