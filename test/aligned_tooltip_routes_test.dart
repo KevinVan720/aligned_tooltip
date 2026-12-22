@@ -36,7 +36,10 @@ void main() {
 
   Future<void> pumpHome(WidgetTester tester, Widget child) {
     return tester.pumpWidget(
-      MaterialApp(navigatorKey: navigatorKey, home: Center(child: child)),
+      MaterialApp(
+        navigatorKey: navigatorKey,
+        home: Center(child: child),
+      ),
     );
   }
 
@@ -100,8 +103,9 @@ void main() {
     expect(dismissed, 1);
   });
 
-  testWidgets('a dialog opened over a modal tooltip can be used',
-      (tester) async {
+  testWidgets('a dialog opened over a modal tooltip can be used', (
+    tester,
+  ) async {
     await pumpHome(tester, tooltip());
     await show(tester);
 
@@ -118,8 +122,9 @@ void main() {
     expect(dismissed, 1);
   });
 
-  testWidgets('a modal tooltip shown as a page is pushed does not cover it',
-      (tester) async {
+  testWidgets('a modal tooltip shown as a page is pushed does not cover it', (
+    tester,
+  ) async {
     await pumpHome(tester, tooltip());
 
     controller.showTooltip(immediately: true);
@@ -146,8 +151,9 @@ void main() {
     expect(controller.value, TooltipStatus.isHidden);
   });
 
-  testWidgets('a modal tooltip can be shown right after a page is popped',
-      (tester) async {
+  testWidgets('a modal tooltip can be shown right after a page is popped', (
+    tester,
+  ) async {
     await pumpHome(tester, tooltip());
     final popped = navigatorKey.currentState!.push(nextRoute());
     await tester.pumpAndSettle();
@@ -165,8 +171,9 @@ void main() {
     expect(controller.value, TooltipStatus.isShowing);
   });
 
-  testWidgets('a modal tooltip can be shown again after coming back',
-      (tester) async {
+  testWidgets('a modal tooltip can be shown again after coming back', (
+    tester,
+  ) async {
     await pumpHome(tester, tooltip());
     await show(tester);
     navigatorKey.currentState!.push(nextRoute());
@@ -186,8 +193,9 @@ void main() {
   for (final isModal in [true, false]) {
     final kind = isModal ? 'modal' : 'non-modal';
 
-    testWidgets('the page of a visible $kind tooltip is replaced',
-        (tester) async {
+    testWidgets('the page of a visible $kind tooltip is replaced', (
+      tester,
+    ) async {
       await pumpHome(tester, tooltip(isModal: isModal));
       await show(tester);
 
@@ -205,8 +213,9 @@ void main() {
       expect(dismissed, 1);
     });
 
-    testWidgets('the page of a visible $kind tooltip is popped',
-        (tester) async {
+    testWidgets('the page of a visible $kind tooltip is popped', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(navigatorKey: navigatorKey, home: nextPage()),
       );
@@ -228,8 +237,9 @@ void main() {
     });
   }
 
-  testWidgets('a non-modal tooltip stays open under a pushed page',
-      (tester) async {
+  testWidgets('a non-modal tooltip stays open under a pushed page', (
+    tester,
+  ) async {
     await pumpHome(tester, tooltip(isModal: false));
     await show(tester);
     navigatorKey.currentState!.push(nextRoute());
@@ -240,8 +250,9 @@ void main() {
     expect(contentFinder, findsOneWidget);
   });
 
-  testWidgets('a modal tooltip can be dismissed while its tickers are muted',
-      (tester) async {
+  testWidgets('a modal tooltip can be dismissed while its tickers are muted', (
+    tester,
+  ) async {
     final tickersEnabled = ValueNotifier(true);
     addTearDown(tickersEnabled.dispose);
     final child = tooltip();

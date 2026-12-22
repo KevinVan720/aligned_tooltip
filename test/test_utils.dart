@@ -46,9 +46,7 @@ Widget app(
   return MaterialApp(
     theme: theme,
     home: Stack(
-      children: [
-        Positioned(left: topLeft.dx, top: topLeft.dy, child: child),
-      ],
+      children: [Positioned(left: topLeft.dx, top: topLeft.dy, child: child)],
     ),
   );
 }
@@ -95,8 +93,10 @@ List<MethodCall> recordFeedback(WidgetTester tester) {
     },
   );
   addTearDown(
-    () => tester.binding.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, null),
+    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      null,
+    ),
   );
   return calls;
 }

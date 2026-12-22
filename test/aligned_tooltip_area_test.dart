@@ -29,8 +29,9 @@ Future<void> pumpShowTimer(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('a modal entry shows its content in the tooltip slot',
-      (tester) async {
+  testWidgets('a modal entry shows its content in the tooltip slot', (
+    tester,
+  ) async {
     var shown = 0;
     var dismissed = 0;
     await tester.pumpWidget(
@@ -73,8 +74,8 @@ void main() {
   });
 
   testWidgets(
-      'tapping the scrim hides a modal entry '
-      'even with barrierDismissible: false', (tester) async {
+      'tapping the scrim does not hide a modal entry '
+      'with barrierDismissible: false', (tester) async {
     await tester.pumpWidget(
       area([
         Positioned(
@@ -99,7 +100,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(kFadeOut);
     await tester.pump();
-    expect(contentFinder, findsNothing);
+    expect(contentFinder, findsOneWidget);
   });
 
   testWidgets('a non-modal entry is shown on long press', (tester) async {
@@ -156,8 +157,9 @@ void main() {
     expect(controller.value, TooltipStatus.isHidden);
   });
 
-  testWidgets('rebuilding an entry that is not shown does not show it',
-      (tester) async {
+  testWidgets('rebuilding an entry that is not shown does not show it', (
+    tester,
+  ) async {
     var taps = 0;
     late StateSetter setState;
     await tester.pumpWidget(
@@ -231,8 +233,9 @@ void main() {
     expect(find.text('second'), findsOneWidget);
   });
 
-  testWidgets('disposing another entry keeps the visible tooltip',
-      (tester) async {
+  testWidgets('disposing another entry keeps the visible tooltip', (
+    tester,
+  ) async {
     final controller = AlignedTooltipController();
     addTearDown(controller.dispose);
     var otherDismissed = 0;
@@ -273,8 +276,55 @@ void main() {
     expect(otherDismissed, 0);
   });
 
-  testWidgets('disposing the visible entry removes the tooltip',
-      (tester) async {
+  testWidgets('showing another entry replaces the visible tooltip', (
+    tester,
+  ) async {
+    final first = AlignedTooltipController();
+    addTearDown(first.dispose);
+    final second = AlignedTooltipController();
+    addTearDown(second.dispose);
+    final dismissed = <String>[];
+    Widget entry(String name, AlignedTooltipController controller) {
+      return AlignedTooltipEntry(
+        controller: controller,
+        isModal: true,
+        onDismiss: () => dismissed.add(name),
+        content: Text(name),
+        child: const SizedBox(width: 40, height: 40),
+      );
+    }
+
+    await tester.pumpWidget(
+      area([
+        Positioned(left: 100, top: 280, child: entry('first', first)),
+        Positioned(left: 600, top: 280, child: entry('second', second)),
+      ]),
+    );
+    first.showTooltip();
+    await pumpShowTimer(tester);
+    await tester.pump(kFadeIn);
+    expect(find.text('first'), findsOneWidget);
+
+    second.showTooltip();
+    await pumpShowTimer(tester);
+    await tester.pump(kFadeIn);
+    expect(find.text('first'), findsNothing);
+    expect(find.text('second'), findsOneWidget);
+    expect(dismissed, ['first']);
+    expect(first.value, TooltipStatus.isHidden);
+    expect(second.value, TooltipStatus.isShowing);
+
+    // The first one can be shown again.
+    first.showTooltip();
+    await pumpShowTimer(tester);
+    await tester.pump(kFadeIn);
+    expect(find.text('first'), findsOneWidget);
+    expect(dismissed, ['first', 'second']);
+  });
+
+  testWidgets('disposing the visible entry removes the tooltip', (
+    tester,
+  ) async {
     var dismissed = 0;
     final controller = AlignedTooltipController();
     addTearDown(controller.dispose);

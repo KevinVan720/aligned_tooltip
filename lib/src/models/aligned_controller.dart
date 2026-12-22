@@ -10,23 +10,23 @@ enum TooltipStatus {
   isHidden,
 }
 
-/// This controller provides basic controls over the Tooltip widget.
-/// It is just a shell class that is given functionality by the
-/// [StatefulWidget]. This idea was copied from a [FocusNode] whose attach
-/// method is called to give the focusNode the context and state of its parent.
+/// Shows and hides a tooltip programmatically.
 ///
 /// The [value] of the controller is the [TooltipStatus] of the tooltip it is
 /// attached to. Pass it to [AlignedTooltip.controller] or
 /// [AlignedTooltipEntry.controller] to show and hide that tooltip
 /// programmatically. The controller must be disposed by its owner.
 class AlignedTooltipController extends ValueNotifier<TooltipStatus> {
-  /// Creates a controller, hidden by default.
-  // TODO: This value is not refelected in the initial state of the tooltip
+  /// Creates a controller.
+  ///
+  /// The [value] is [TooltipStatus.isHidden] by default. It only is what the
+  /// controller reports at first, and does not show the tooltip. To show a
+  /// tooltip right away, call [showTooltip] after the first frame.
   AlignedTooltipController({TooltipStatus? value})
-      : super(value ?? TooltipStatus.isHidden) {
-    showTooltip = defaultShowTooltip;
-    hideTooltip = defaultHideTooltip;
-  }
+      : super(value ?? TooltipStatus.isHidden);
+
+  ShowTooltip _showTooltip = defaultShowTooltip;
+  HideTooltip _hideTooltip = defaultHideTooltip;
 
   /// The [showTooltip] of a controller that is not attached to a tooltip.
   ///
@@ -57,8 +57,26 @@ class AlignedTooltipController extends ValueNotifier<TooltipStatus> {
   }
 
   /// Shows the tooltip. Completes when the tooltip is fully visible.
-  late ShowTooltip showTooltip;
+  ///
+  /// This can be used as a callback, for example as the `onPressed` of a button,
+  /// also before the controller is attached to a tooltip.
+  ShowTooltip get showTooltip => _callShowTooltip;
+  set showTooltip(ShowTooltip value) => _showTooltip = value;
 
   /// Hides the tooltip. Completes when the tooltip is fully hidden.
-  late HideTooltip hideTooltip;
+  ///
+  /// This can be used as a callback, like [showTooltip].
+  HideTooltip get hideTooltip => _callHideTooltip;
+  set hideTooltip(HideTooltip value) => _hideTooltip = value;
+
+  // Always the same functions, whatever the controller is attached to. The
+  // widget that uses them as callbacks is often built before the tooltip.
+  Future<void> _callShowTooltip({
+    bool immediately = false,
+    bool autoClose = false,
+  }) =>
+      _showTooltip(immediately: immediately, autoClose: autoClose);
+
+  Future<void> _callHideTooltip({bool immediately = false}) =>
+      _hideTooltip(immediately: immediately);
 }

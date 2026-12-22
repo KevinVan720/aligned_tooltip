@@ -91,18 +91,16 @@ class AlignedTooltipArea extends StatefulWidget {
     final scope =
         context.dependOnInheritedWidgetOfExactType<InheritedTooltipArea>();
 
-    assert(
-      () {
-        if (scope == null) {
-          throw FlutterError(
-            'AlignedTooltipArea operation requested with a context that does not '
-            'include a AlignedTooltipArea.\n Make sure you wrapped your '
-            'AlignedTooltipEntry widgets inside a AlignedTooltipArea',
-          );
-        }
-        return true;
-      }(),
-    );
+    assert(() {
+      if (scope == null) {
+        throw FlutterError(
+          'AlignedTooltipArea operation requested with a context that does not '
+          'include a AlignedTooltipArea.\n Make sure you wrapped your '
+          'AlignedTooltipEntry widgets inside a AlignedTooltipArea',
+        );
+      }
+      return true;
+    }());
 
     return scope!.data;
   }
@@ -120,7 +118,6 @@ class AlignedTooltipArea extends StatefulWidget {
   State<AlignedTooltipArea> createState() => AlignedTooltipAreaState();
 }
 
-// TODO: Change the logic here eventually to something cleaner.
 /// This parent child works around the fact that the [AlignedTooltipEntry] will
 /// send updates to here and thus manage the state. We must create listenable
 /// wrappers aruond the skrim and entry as otherwise, when we update this parent

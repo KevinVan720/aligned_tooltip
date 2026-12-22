@@ -2,7 +2,7 @@ name: aligned_tooltip
 description: >-
   A tooltip that shows any widget as content, aligned to its target along any
   axis, with automatic fallback to the opposite side when space runs out.
-version: 0.0.3
+version: 0.0.4
 homepage: https://github.com/KevinVan720/aligned_tooltip
 repository: https://github.com/KevinVan720/aligned_tooltip
 issue_tracker: https://github.com/KevinVan720/aligned_tooltip/issues
@@ -11,6 +11,15 @@ topics:
   - overlay
   - popup
   - widget
+screenshots:
+  - description: A tooltip with a title and a progress bar.
+    path: screenshots/rich_content.png
+  - description: A modal tooltip with a button, above a dimmed page.
+    path: screenshots/modal.png
+  - description: A tooltip with a scrollable list.
+    path: screenshots/list.png
+  - description: A colored tooltip with a curved tail on the left of its target.
+    path: screenshots/custom.png
 
 environment:
   sdk: ">=3.6.0 <4.0.0"
@@ -21,7 +30,8 @@ dependencies:
     sdk: flutter
 
 dev_dependencies:
-  flutter_lints: ^6.0.0
+  # 6.0.0 needs a newer Dart than the oldest one that this version supports.
+  flutter_lints: ">=5.0.0 <7.0.0"
   flutter_test:
     sdk: flutter
   leak_tracker_flutter_testing: ^3.0.8

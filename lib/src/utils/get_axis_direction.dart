@@ -1,5 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
+/// Returns the side of the target to place a child of [childSize] on.
+///
+/// This is [preferredDirection] if the child fits there or does not fit on the
+/// opposite side either, and the opposite side otherwise. If there is no space
+/// at all on both sides, the other axis is used.
 AxisDirection getAxisDirection({
   required Size size,
   required Size targetSize,
@@ -7,15 +12,20 @@ AxisDirection getAxisDirection({
   required Offset target,
   required AxisDirection preferredDirection,
 
-  /// This should include both the offset and the tailLength
+  // The offset plus the length of the tail.
   required double offsetAndTail,
   required EdgeInsets margin,
   required ScrollPosition? scrollPosition,
 }) {
-  /// Whether there is any space for the child on one of the sides of [axis].
+  // Whether there is any space for the child on one of the sides of [axis].
   bool hasSpaceAlong(Axis axis) {
-    final (extent, targetCenter, targetExtent, marginBefore, marginAfter) =
-        switch (axis) {
+    final (
+      extent,
+      targetCenter,
+      targetExtent,
+      marginBefore,
+      marginAfter,
+    ) = switch (axis) {
       Axis.horizontal => (
           size.width,
           target.dx,
@@ -80,8 +90,8 @@ AxisDirection getAxisDirection({
       // |              RTE                      child+offset          margin.R|
       var fitsRight = spaceAvailableRight >= childAndOffsetWidth;
 
-      // It it doesn't fit in either direction, let's check again adding to the
-      // fact that we have the scroll space not included in the viewport
+      // If it does not fit on either side, count the hidden part of the scroll
+      // view as well.
       if (!fitsLeft &&
           !fitsRight &&
           scrollPosition != null &&

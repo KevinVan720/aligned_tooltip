@@ -17,8 +17,9 @@ Finder _findTooltipContainer(String tooltipText) {
 }
 
 void main() {
-  testWidgets('Does tooltip end up in the right place - center',
-      (WidgetTester tester) async {
+  testWidgets('Does tooltip end up in the right place - center', (
+    WidgetTester tester,
+  ) async {
     final GlobalKey key = GlobalKey();
     late final OverlayEntry entry;
     addTearDown(
@@ -44,10 +45,7 @@ void main() {
                         tailLength: 0.0,
                         content: const Text(tooltipText),
                         preferredDirection: AxisDirection.up,
-                        child: const SizedBox(
-                          width: 0.0,
-                          height: 0.0,
-                        ),
+                        child: const SizedBox(width: 0.0, height: 0.0),
                       ),
                     ),
                   ],
@@ -75,8 +73,9 @@ void main() {
     final RenderBox tip = tester.renderObject(
       _findTooltipContainer(tooltipText),
     );
-    final Offset tipInGlobal =
-        tip.localToGlobal(tip.size.topCenter(Offset.zero));
+    final Offset tipInGlobal = tip.localToGlobal(
+      tip.size.topCenter(Offset.zero),
+    );
     // The exact position of the left side depends on the font the test framework
     // happens to pick, so we don't test that.
     expect(tipInGlobal.dx, 300.0);
@@ -84,56 +83,53 @@ void main() {
   });
 
   testWidgets(
-      'Does tooltip end up in the right place - center with padding outside overlay',
-      (WidgetTester tester) async {
-    final GlobalKey key = GlobalKey();
-    late final OverlayEntry entry;
-    addTearDown(
-      () => entry
-        ..remove()
-        ..dispose(),
-    );
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Overlay(
-            initialEntries: <OverlayEntry>[
-              entry = OverlayEntry(
-                builder: (BuildContext context) {
-                  return Stack(
-                    children: <Widget>[
-                      Positioned(
-                        left: 300.0,
-                        top: 0.0,
-                        child: AlignedTooltip(
-                          key: key,
-                          content: const Text(tooltipText),
-                          offset: 20.0,
-                          tailLength: 0.0,
-                          preferredDirection: AxisDirection.up,
-                          child: const SizedBox(
-                            width: 0.0,
-                            height: 0.0,
+    'Does tooltip end up in the right place - center with padding outside overlay',
+    (WidgetTester tester) async {
+      final GlobalKey key = GlobalKey();
+      late final OverlayEntry entry;
+      addTearDown(
+        () => entry
+          ..remove()
+          ..dispose(),
+      );
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Overlay(
+              initialEntries: <OverlayEntry>[
+                entry = OverlayEntry(
+                  builder: (BuildContext context) {
+                    return Stack(
+                      children: <Widget>[
+                        Positioned(
+                          left: 300.0,
+                          top: 0.0,
+                          child: AlignedTooltip(
+                            key: key,
+                            content: const Text(tooltipText),
+                            offset: 20.0,
+                            tailLength: 0.0,
+                            preferredDirection: AxisDirection.up,
+                            child: const SizedBox(width: 0.0, height: 0.0),
                           ),
                         ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ],
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-    _ensureTooltipVisible(key);
+      );
+      _ensureTooltipVisible(key);
 
-    // faded in, show timer started (and at 0.0)
-    await tester.pump(const Duration(seconds: 2));
+      // faded in, show timer started (and at 0.0)
+      await tester.pump(const Duration(seconds: 2));
 
-    /************************ 800x600 screen
+      /************************ 800x600 screen
      *   ________________   * }- 20.0 padding outside overlay
      *  |    o           |  * y=0
      *  |    |           |  * }- 20.0 vertical offset, of which 10.0 is in the screen edge margin
@@ -144,19 +140,22 @@ void main() {
      *                      * } - 20.0 padding outside overlay
      ************************/
 
-    final RenderBox tip = tester.renderObject(
-      _findTooltipContainer(tooltipText),
-    );
-    final Offset tipInGlobal =
-        tip.localToGlobal(tip.size.topCenter(Offset.zero));
-    // The exact position of the left side depends on the font the test framework
-    // happens to pick, so we don't test that.
-    expect(tipInGlobal.dx, 320.0);
-    expect(tipInGlobal.dy, 40.0);
-  });
+      final RenderBox tip = tester.renderObject(
+        _findTooltipContainer(tooltipText),
+      );
+      final Offset tipInGlobal = tip.localToGlobal(
+        tip.size.topCenter(Offset.zero),
+      );
+      // The exact position of the left side depends on the font the test framework
+      // happens to pick, so we don't test that.
+      expect(tipInGlobal.dx, 320.0);
+      expect(tipInGlobal.dy, 40.0);
+    },
+  );
 
-  testWidgets('Does tooltip end up in the right place - top left',
-      (WidgetTester tester) async {
+  testWidgets('Does tooltip end up in the right place - top left', (
+    WidgetTester tester,
+  ) async {
     final GlobalKey key = GlobalKey();
     late final OverlayEntry entry;
     addTearDown(
@@ -183,10 +182,7 @@ void main() {
                         tailLength: 0.0,
                         margin: const EdgeInsets.all(5.0),
                         preferredDirection: AxisDirection.up,
-                        child: const SizedBox(
-                          width: 0.0,
-                          height: 0.0,
-                        ),
+                        child: const SizedBox(width: 0.0, height: 0.0),
                       ),
                     ),
                   ],

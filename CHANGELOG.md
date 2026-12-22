@@ -1,3 +1,29 @@
+## [0.0.4] - December 22, 2026
+
+This version is for apps that use `package:flutter/material.dart`. It has the same features and fixes as 0.1.3, which is for apps that use `package:material_ui`.
+
+### Added
+
+* Screen readers can open tooltips: the target now has a tap or long press action, depending on the `triggerMode` and `isModal`. Activating it again closes the tooltip. If the target is a button, it keeps its own tap action and the tooltip is opened with a long press. A tooltip that was opened this way stays open until it is dismissed, instead of closing after `showDuration`.
+* On iOS, where there is no long press action, VoiceOver offers a "Show tooltip" action instead. Use the new `semanticsActionLabel` to translate it.
+* If your target is an icon, give it a `semanticLabel`: screen readers now stop at it.
+* Screen readers announce the content of a non-modal tooltip when it is shown. For a modal tooltip, they move to its content and cannot reach the page behind the default barrier, like for a dialog.
+* The escape key closes a visible tooltip. If the target is in a dialog, the dialog stays open.
+* The system back button closes a modal tooltip, or a tooltip opened by a screen reader, instead of leaving the page. `Navigator.pop` still pops the page.
+
+### Fixed
+
+* `barrierDismissible: false` is no longer ignored: tapping the barrier or pressing escape does not close the tooltip. If you use it, make sure that there is another way to close the tooltip, such as a button in its content.
+* Content without an intrinsic size no longer throws, such as a `LayoutBuilder`, a `ListView` or a `GridView`. In release mode, these tooltips did not go to the side where they fit.
+* `controller.showTooltip` and `controller.hideTooltip` can be used directly as callbacks, for example `onPressed: controller.showTooltip`. This used to throw if the button was built before the tooltip.
+* `animatedTransitionBuilder` is no longer ignored. It animates the bubble together with its tail, and replaces the default fade. If you already pass one, your tooltips will start to use it.
+* A `scrollController` that is not attached to a scroll view, or to several ones, no longer throws. It is ignored until it is attached to exactly one.
+
+### Documentation
+
+* Rewrote the README with a recipe for each feature, and the example as a gallery. The example can be built for Android again.
+* Documented all members, and clarified the parameters of `AlignedTooltip`.
+
 ## [0.0.3] - December 21, 2026
 
 ### Fixed

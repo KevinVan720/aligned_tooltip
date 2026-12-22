@@ -1,105 +1,116 @@
 import 'package:example/main.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-/// Lets the zero-duration show timer of a tapped tooltip fire and its fade in
-/// animation complete.
-Future<void> pumpShow(WidgetTester tester) async {
-  await tester.pump(Duration.zero);
-  await tester.pump(const Duration(milliseconds: 200));
-}
-
-/// Taps the barrier of a modal tooltip, next to the left edge of the screen
-/// where the tooltips never are because of their margin, and waits until the
-/// tooltip is hidden.
-Future<void> tapBarrier(WidgetTester tester) async {
-  await tester.tapAt(const Offset(2, 300));
-  await tester.pump(const Duration(milliseconds: 100));
-  await tester.pump(const Duration(milliseconds: 100));
-  await tester.pump();
-}
+import 'package:flutter/material.dart';
 
 void main() {
-  testWidgets('home page lists the examples', (tester) async {
-    await tester.pumpWidget(const MyApp());
-
-    expect(find.text('Example app'), findsOneWidget);
-    expect(find.widgetWithText(ElevatedButton, 'default'), findsOneWidget);
-    expect(find.widgetWithText(ElevatedButton, 'scroll'), findsOneWidget);
-    expect(find.widgetWithText(ElevatedButton, 'tooltipArea'), findsOneWidget);
-  });
-
-  testWidgets('default page shows the tooltip after two seconds',
-      (tester) async {
-    await tester.pumpWidget(const MyApp());
-    await tester.tap(find.text('default'));
+  /// Scrolls to [finder], taps it and waits until the animations are done.
+  Future<void> open(WidgetTester tester, Finder finder) async {
+    await tester.scrollUntilVisible(
+      finder,
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
-    expect(find.textContaining('Sed ut perspiciatis'), findsNothing);
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
 
+  testWidgets('rich content is shown on long press', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    expect(find.text('Storage almost full'), findsNothing);
+
+    await tester.longPress(find.byIcon(Icons.info_outline));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Storage almost full'), findsOneWidget);
+
+    // It closes by itself.
     await tester.pump(const Duration(seconds: 2));
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(find.textContaining('Sed ut perspiciatis'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Storage almost full'), findsNothing);
+  });
 
-    // The tooltip is modal: tapping outside of it hides it.
-    await tapBarrier(tester);
-    expect(find.textContaining('Sed ut perspiciatis'), findsNothing);
-
-    // The floating buttons use the controller.
-    await tester.tap(find.byIcon(Icons.add).last);
+  testWidgets('the buttons in the tooltip can be used', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    await open(tester, find.text('Feedback'));
+    await tester.tap(find.byIcon(Icons.thumb_up_outlined));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(find.textContaining('Sed ut perspiciatis'), findsOneWidget);
+    expect(find.text('Thank you!'), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
 
-    await tapBarrier(tester);
-    expect(find.textContaining('Sed ut perspiciatis'), findsNothing);
+  testWidgets('the onboarding tip only closes with its button', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    final tip = find.textContaining('invite your team');
+
+    await open(tester, find.text('Start'));
+    expect(tip, findsOneWidget);
+
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(tip, findsOneWidget);
+
+    await tester.tap(find.text('Got it'));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(tip, findsNothing);
+  });
+
+  testWidgets('the list in the tooltip can be scrolled', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    await open(tester, find.text('9 people'));
+    expect(find.text('Ada'), findsOneWidget);
+
+    await tester.drag(find.text('Barbara'), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.text('Margaret').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('the custom tooltip pops up', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.scrollUntilVisible(find.byIcon(Icons.celebration), 100);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.celebration));
+    await tester.pump(Duration.zero);
+    await tester.pump(const Duration(milliseconds: 60));
+    final early = tester.getSize(find.text('Pop!'));
+    expect(early, isNot(Size.zero));
+    final scale = tester.widget<ScaleTransition>(
+      find.ancestor(
+        of: find.text('Pop!'),
+        matching: find.byType(ScaleTransition),
+      ),
+    );
+    expect(scale.scale.value, inExclusiveRange(0, 1));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the direction can be changed', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    await open(tester, find.text('up'));
+    await open(tester, find.text('Target'));
+    expect(
+      tester.getCenter(find.text('On the side: up')).dy,
+      lessThan(tester.getCenter(find.text('Target')).dy),
+    );
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the event is edited below the app bar', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    await open(tester, find.text('Open'));
+    await tester.tap(find.text('Edit event'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Dinner');
+    expect(find.text('Dinner'), findsOneWidget);
+
+    await tester.tap(find.text('Save'));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Example app'), findsOneWidget);
-  });
-
-  testWidgets('leaving the default page before the tooltip is shown',
-      (tester) async {
-    await tester.pumpWidget(const MyApp());
-    await tester.tap(find.text('default'));
-    await tester.pumpAndSettle();
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.pump(const Duration(seconds: 3));
-    expect(find.text('Example app'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('scroll page shows the tooltip of the list item', (tester) async {
-    await tester.pumpWidget(const MyApp());
-    await tester.tap(find.text('scroll'));
-    await tester.pumpAndSettle();
-
-    await tester.scrollUntilVisible(find.byIcon(Icons.touch_app), 100);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.touch_app));
-    await pumpShow(tester);
-    expect(find.textContaining('Quia ducimus'), findsOneWidget);
-
-    await tapBarrier(tester);
-    expect(find.textContaining('Quia ducimus'), findsNothing);
-  });
-
-  testWidgets('tooltip area page shows the tooltip below the app bar',
-      (tester) async {
-    await tester.pumpWidget(const MyApp());
-    await tester.tap(find.text('tooltipArea'));
-    await tester.pumpAndSettle();
-
-    await tester.scrollUntilVisible(find.byIcon(Icons.touch_app), 100);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.touch_app));
-    await pumpShow(tester);
-    expect(find.text('exercises'), findsOneWidget);
-    expect(find.text('course'), findsOneWidget);
-
-    await tapBarrier(tester);
-    expect(find.text('exercises'), findsNothing);
+    expect(find.text('Open'), findsOneWidget);
   });
 }

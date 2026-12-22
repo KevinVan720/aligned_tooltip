@@ -1,8 +1,7 @@
 import 'package:aligned_tooltip/aligned_tooltip.dart';
-import 'package:aligned_tooltip/src/positioned_tooltip.dart';
+import 'package:aligned_tooltip/src/tooltip_bubble.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_utils.dart';
@@ -149,8 +148,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('does not dispose a controller it does not own',
-        (tester) async {
+    testWidgets('does not dispose a controller it does not own', (
+      tester,
+    ) async {
       final controller = AlignedTooltipController();
       addTearDown(controller.dispose);
       Widget build(AlignedTooltipController? controller) {
@@ -170,6 +170,45 @@ void main() {
       // Throws if the controller was disposed.
       controller.addListener(() {});
     });
+  });
+
+  testWidgets('the functions of a controller can be used as callbacks', (
+    tester,
+  ) async {
+    final controller = AlignedTooltipController();
+    addTearDown(controller.dispose);
+    expect(controller.showTooltip, throwsStateError);
+    expect(controller.hideTooltip, throwsStateError);
+
+    // The button is built before the tooltip is attached to the controller, and
+    // is not built again afterwards.
+    await tester.pumpWidget(
+      app(
+        AlignedTooltip(
+          controller: controller,
+          isModal: true,
+          triggerMode: TooltipTriggerMode.manual,
+          content: TextButton(
+            key: contentKey,
+            onPressed: controller.hideTooltip,
+            child: const Text('Close'),
+          ),
+          child: TextButton(
+            onPressed: controller.showTooltip,
+            child: const Text('Open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pump(Duration.zero);
+    await tester.pump(kFadeIn);
+    expect(tester.takeException(), isNull);
+    expect(contentFinder, findsOneWidget);
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(contentFinder, findsNothing);
   });
 
   group('rebuilding the tooltip', () {
@@ -213,7 +252,7 @@ void main() {
       await tester.pumpWidget(build(Colors.red));
       await show(tester, controller);
       expect(
-        tester.renderObject(find.byType(PositionedTooltip)),
+        tester.renderObject(find.byType(TooltipBubble)),
         paints
           ..shadow()
           ..path(color: Colors.red),
@@ -222,15 +261,16 @@ void main() {
       await tester.pumpWidget(build(Colors.blue));
       await tester.pump();
       expect(
-        tester.renderObject(find.byType(PositionedTooltip)),
+        tester.renderObject(find.byType(TooltipBubble)),
         paints
           ..shadow()
           ..path(color: Colors.blue),
       );
     });
 
-    testWidgets('with a new controller attaches the new controller',
-        (tester) async {
+    testWidgets('with a new controller attaches the new controller', (
+      tester,
+    ) async {
       final first = AlignedTooltipController();
       addTearDown(first.dispose);
       final second = AlignedTooltipController();
@@ -333,8 +373,9 @@ void main() {
       );
     }
 
-    testWidgets('long pressing another target hides the first tooltip',
-        (tester) async {
+    testWidgets('long pressing another target hides the first tooltip', (
+      tester,
+    ) async {
       await tester.pumpWidget(twoTooltips());
       await tester.longPress(find.byKey(const Key('a')));
       await tester.pump(kFadeIn);
@@ -369,8 +410,9 @@ void main() {
       expect(find.text('second'), findsOneWidget);
     });
 
-    testWidgets('can be shown at the same time with controllers',
-        (tester) async {
+    testWidgets('can be shown at the same time with controllers', (
+      tester,
+    ) async {
       final first = AlignedTooltipController();
       addTearDown(first.dispose);
       final second = AlignedTooltipController();
@@ -392,8 +434,9 @@ void main() {
   });
 
   group('semantics', () {
-    testWidgets('the content is in the semantics tree while visible',
-        (tester) async {
+    testWidgets('the content is in the semantics tree while visible', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       final controller = AlignedTooltipController();
       addTearDown(controller.dispose);
@@ -415,22 +458,6 @@ void main() {
       controller.hideTooltip(immediately: true);
       await tester.pump();
       expect(find.bySemanticsLabel('Tooltip content'), findsNothing);
-      handle.dispose();
-    });
-
-    testWidgets('does not add semantics actions to the target', (tester) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(
-        app(
-          AlignedTooltip(
-            content: const Text('Tooltip content'),
-            child: const Text('Target'),
-          ),
-        ),
-      );
-      final data = tester.getSemantics(find.text('Target')).getSemanticsData();
-      expect(data.hasAction(SemanticsAction.tap), isFalse);
-      expect(data.hasAction(SemanticsAction.longPress), isFalse);
       handle.dispose();
     });
   });
