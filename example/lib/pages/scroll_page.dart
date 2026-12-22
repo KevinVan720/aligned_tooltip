@@ -1,5 +1,5 @@
 import 'package:aligned_tooltip/aligned_tooltip.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ScrollExamplePage extends StatelessWidget {
   const ScrollExamplePage({super.key});
@@ -7,9 +7,7 @@ class ScrollExamplePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tooltip follow example'),
-      ),
+      appBar: AppBar(title: const Text('Tooltip follow example')),
       body: ListView(
         children: List.generate(30, (index) {
           if (index == 15) {
@@ -37,10 +35,7 @@ class ScrollExamplePage extends StatelessWidget {
                 elevation: 4.0,
                 child: Padding(
                   padding: EdgeInsets.all(8.0),
-                  child: Icon(
-                    Icons.touch_app,
-                    color: Colors.white,
-                  ),
+                  child: Icon(Icons.touch_app, color: Colors.white),
                 ),
               ),
             );

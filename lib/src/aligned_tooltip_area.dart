@@ -1,6 +1,6 @@
 import 'package:aligned_tooltip/src/aligned_tooltip.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The interface for a tooltip builder. This is useful when the user wants to
 /// insert the tooltip into a stack rather than an overlay
@@ -88,21 +88,19 @@ class AlignedTooltipArea extends StatefulWidget {
   /// Used to retrieve the scope of the tooltip. This scope is responsible for
   /// managing the children `AlignedTooltip`s
   static AlignedTooltipAreaState of(BuildContext context) {
-    final scope =
-        context.dependOnInheritedWidgetOfExactType<InheritedTooltipArea>();
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<InheritedTooltipArea>();
 
-    assert(
-      () {
-        if (scope == null) {
-          throw FlutterError(
-            'AlignedTooltipArea operation requested with a context that does not '
-            'include a AlignedTooltipArea.\n Make sure you wrapped your '
-            'AlignedTooltipEntry widgets inside a AlignedTooltipArea',
-          );
-        }
-        return true;
-      }(),
-    );
+    assert(() {
+      if (scope == null) {
+        throw FlutterError(
+          'AlignedTooltipArea operation requested with a context that does not '
+          'include a AlignedTooltipArea.\n Make sure you wrapped your '
+          'AlignedTooltipEntry widgets inside a AlignedTooltipArea',
+        );
+      }
+      return true;
+    }());
 
     return scope!.data;
   }
@@ -110,8 +108,8 @@ class AlignedTooltipArea extends StatefulWidget {
   /// Returns the state of the closest [AlignedTooltipArea] ancestor, or null
   /// if there is none.
   static AlignedTooltipAreaState? maybeOf(BuildContext context) {
-    final scope =
-        context.dependOnInheritedWidgetOfExactType<InheritedTooltipArea>();
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<InheritedTooltipArea>();
 
     return scope?.data;
   }

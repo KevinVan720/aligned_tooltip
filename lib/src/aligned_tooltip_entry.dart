@@ -87,7 +87,7 @@ class AlignedTooltipEntry extends StatefulWidget
 
   @override
   final Widget Function(BuildContext, Animation<double>, VoidCallback)?
-      barrierBuilder;
+  barrierBuilder;
 
   @override
   final bool? enableFeedback;
@@ -179,8 +179,8 @@ class _AlignedTooltipEntryState extends AlignedTooltipState<Widget> {
   void didChangeDependencies() {
     // I must save a reference to the ancestor here because this is not callable
     // in dispose.
-    final newArea =
-        context.dependOnInheritedWidgetOfExactType<InheritedTooltipArea>();
+    final newArea = context
+        .dependOnInheritedWidgetOfExactType<InheritedTooltipArea>();
     if (newArea?.data != area?.data) {
       area?.data.entry.removeListener(_handleAreaEntryChanged);
       newArea?.data.entry.addListener(_handleAreaEntryChanged);

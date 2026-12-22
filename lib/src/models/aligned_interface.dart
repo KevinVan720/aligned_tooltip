@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:aligned_tooltip/src/models/aligned_controller.dart';
 import 'package:aligned_tooltip/src/positioned_tooltip.dart';
 
@@ -31,10 +31,7 @@ abstract class AlignedTooltipInterface extends StatefulWidget {
     Animation<double> animation,
     Widget? child,
   ) {
-    return FadeTransition(
-      opacity: animation,
-      child: child,
-    );
+    return FadeTransition(opacity: animation, child: child);
   }
 
   /// Draws a linear closed triangle path for the tail.
@@ -66,12 +63,7 @@ abstract class AlignedTooltipInterface extends StatefulWidget {
         point2.dy,
       )
       ..lineTo(point3.dx, point3.dy)
-      ..quadraticBezierTo(
-        offsetBetween.dx,
-        offsetBetween.dy,
-        tip.dx,
-        tip.dy,
-      )
+      ..quadraticBezierTo(offsetBetween.dx, offsetBetween.dy, tip.dx, tip.dy)
       ..close();
   }
 
@@ -191,7 +183,7 @@ abstract class AlignedTooltipInterface extends StatefulWidget {
   /// If barrier builder is null, a default barrier is built according to
   /// [barrierColor] and [barrierDismissible].
   Widget Function(BuildContext, Animation<double>, VoidCallback)?
-      get barrierBuilder;
+  get barrierBuilder;
 
   /// Whether the tooltip should provide acoustic and/or haptic feedback.
   ///

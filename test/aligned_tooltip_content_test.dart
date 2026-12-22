@@ -1,7 +1,7 @@
 import 'package:aligned_tooltip/aligned_tooltip.dart';
 import 'package:aligned_tooltip/src/positioned_tooltip.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_utils.dart';
@@ -61,32 +61,32 @@ void main() {
   /// The widget to test in an [AlignedTooltip] and an [AlignedTooltipEntry].
   final builders = <String, Widget Function(Widget content)>{
     'AlignedTooltip': (content) => app(
-          AlignedTooltip(
-            controller: controller,
-            onDismiss: () => dismissed++,
-            content: content,
-            child: target(),
-          ),
-        ),
+      AlignedTooltip(
+        controller: controller,
+        onDismiss: () => dismissed++,
+        content: content,
+        child: target(),
+      ),
+    ),
     'AlignedTooltipEntry': (content) => MaterialApp(
-          home: AlignedTooltipArea(
-            builder: (context, tooltip, scrim) => Stack(
-              fit: StackFit.expand,
-              children: [
-                Center(
-                  child: AlignedTooltipEntry(
-                    controller: controller,
-                    onDismiss: () => dismissed++,
-                    content: content,
-                    child: target(),
-                  ),
-                ),
-                scrim,
-                tooltip,
-              ],
+      home: AlignedTooltipArea(
+        builder: (context, tooltip, scrim) => Stack(
+          fit: StackFit.expand,
+          children: [
+            Center(
+              child: AlignedTooltipEntry(
+                controller: controller,
+                onDismiss: () => dismissed++,
+                content: content,
+                child: target(),
+              ),
             ),
-          ),
+            scrim,
+            tooltip,
+          ],
         ),
+      ),
+    ),
   };
 
   for (final MapEntry(key: name, value: build) in builders.entries) {
@@ -103,8 +103,9 @@ void main() {
         expect(dismissed, 1);
       });
 
-      testWidgets('a button can be pressed after a long press on the target',
-          (tester) async {
+      testWidgets('a button can be pressed after a long press on the target', (
+        tester,
+      ) async {
         await tester.pumpWidget(build(button()));
         await tester.longPress(find.byKey(targetKey));
         await tester.pump(kFadeIn);
@@ -121,12 +122,14 @@ void main() {
         expect(contentFinder, findsNothing);
       });
 
-      testWidgets('a press on plain content closes it on release',
-          (tester) async {
+      testWidgets('a press on plain content closes it on release', (
+        tester,
+      ) async {
         await tester.pumpWidget(build(content()));
         await show(tester);
-        final gesture =
-            await tester.startGesture(tester.getCenter(contentFinder));
+        final gesture = await tester.startGesture(
+          tester.getCenter(contentFinder),
+        );
         await tester.pump(const Duration(seconds: 1));
         expect(contentFinder, findsOneWidget);
         await gesture.up();
@@ -152,8 +155,9 @@ void main() {
           ),
         );
         await show(tester);
-        final gesture =
-            await tester.startGesture(tester.getCenter(contentFinder));
+        final gesture = await tester.startGesture(
+          tester.getCenter(contentFinder),
+        );
         for (var i = 0; i < 5; i++) {
           await gesture.moveBy(const Offset(0, -20));
           await tester.pump(const Duration(milliseconds: 100));
@@ -177,8 +181,10 @@ void main() {
 
       testWidgets('it stays open while the mouse is over it', (tester) async {
         await tester.pumpWidget(build(button()));
-        final gesture =
-            await hover(tester, tester.getCenter(find.byKey(targetKey)));
+        final gesture = await hover(
+          tester,
+          tester.getCenter(find.byKey(targetKey)),
+        );
         expect(contentFinder, findsOneWidget);
 
         await gesture.moveTo(tester.getCenter(contentFinder));
@@ -201,11 +207,14 @@ void main() {
         expect(dismissed, 1);
       });
 
-      testWidgets('it stays open when the mouse crosses the gap slowly',
-          (tester) async {
+      testWidgets('it stays open when the mouse crosses the gap slowly', (
+        tester,
+      ) async {
         await tester.pumpWidget(build(button()));
-        final gesture =
-            await hover(tester, tester.getCenter(find.byKey(targetKey)));
+        final gesture = await hover(
+          tester,
+          tester.getCenter(find.byKey(targetKey)),
+        );
         final targetRect = tester.getRect(find.byKey(targetKey));
         await gesture.moveTo(targetRect.bottomCenter + const Offset(0, 8));
         // The tooltip starts to fade out after 100ms.
@@ -224,11 +233,14 @@ void main() {
         expect(dismissed, 0);
       });
 
-      testWidgets('dragging the mouse out of it closes it on release',
-          (tester) async {
+      testWidgets('dragging the mouse out of it closes it on release', (
+        tester,
+      ) async {
         await tester.pumpWidget(build(button()));
-        final gesture =
-            await hover(tester, tester.getCenter(find.byKey(targetKey)));
+        final gesture = await hover(
+          tester,
+          tester.getCenter(find.byKey(targetKey)),
+        );
         await gesture.moveTo(tester.getCenter(contentFinder));
         await tester.pump();
         await gesture.down(tester.getCenter(contentFinder));
@@ -242,8 +254,9 @@ void main() {
     });
   }
 
-  testWidgets('with a manual trigger, moving the mouse over it has no effect',
-      (tester) async {
+  testWidgets('with a manual trigger, moving the mouse over it has no effect', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       app(
         AlignedTooltip(
@@ -329,8 +342,9 @@ void main() {
       expect(Theme.of(contentContext).brightness, Brightness.dark);
     });
 
-    testWidgets('its own icon theme, not the one of the target',
-        (tester) async {
+    testWidgets('its own icon theme, not the one of the target', (
+      tester,
+    ) async {
       // The colors of an app bar or a button are not readable on the tooltip.
       await tester.pumpWidget(
         app(

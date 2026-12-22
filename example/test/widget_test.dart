@@ -1,5 +1,5 @@
 import 'package:example/main.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Lets the zero-duration show timer of a tapped tooltip fire and its fade in
@@ -29,8 +29,9 @@ void main() {
     expect(find.widgetWithText(ElevatedButton, 'tooltipArea'), findsOneWidget);
   });
 
-  testWidgets('default page shows the tooltip after two seconds',
-      (tester) async {
+  testWidgets('default page shows the tooltip after two seconds', (
+    tester,
+  ) async {
     await tester.pumpWidget(const MyApp());
     await tester.tap(find.text('default'));
     await tester.pumpAndSettle();
@@ -58,8 +59,9 @@ void main() {
     expect(find.text('Example app'), findsOneWidget);
   });
 
-  testWidgets('leaving the default page before the tooltip is shown',
-      (tester) async {
+  testWidgets('leaving the default page before the tooltip is shown', (
+    tester,
+  ) async {
     await tester.pumpWidget(const MyApp());
     await tester.tap(find.text('default'));
     await tester.pumpAndSettle();
@@ -86,8 +88,9 @@ void main() {
     expect(find.textContaining('Quia ducimus'), findsNothing);
   });
 
-  testWidgets('tooltip area page shows the tooltip below the app bar',
-      (tester) async {
+  testWidgets('tooltip area page shows the tooltip below the app bar', (
+    tester,
+  ) async {
     await tester.pumpWidget(const MyApp());
     await tester.tap(find.text('tooltipArea'));
     await tester.pumpAndSettle();

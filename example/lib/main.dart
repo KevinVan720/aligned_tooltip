@@ -1,7 +1,7 @@
 import 'package:example/pages/default_page.dart';
 import 'package:example/pages/scroll_page.dart';
 import 'package:example/pages/tooltip_area_page.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() => runApp(const MyApp());
 

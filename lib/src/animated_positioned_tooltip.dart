@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:aligned_tooltip/src/positioned_tooltip.dart';
 
@@ -79,8 +79,9 @@ class AnimatedTooltip extends ImplicitlyAnimatedWidget {
         preferredDirection,
       ),
     );
-    properties
-        .add(DiagnosticsProperty<Offset>('offsetToTarget', offsetToTarget));
+    properties.add(
+      DiagnosticsProperty<Offset>('offsetToTarget', offsetToTarget),
+    );
     properties.add(
       DiagnosticsProperty<BorderRadiusGeometry>('borderRadius', borderRadius),
     );
@@ -101,8 +102,9 @@ class AnimatedTooltip extends ImplicitlyAnimatedWidget {
     properties.add(
       DiagnosticsProperty<ScrollPosition>('scrollPosition', scrollPosition),
     );
-    properties
-        .add(ObjectFlagProperty<TailBuilder>.has('tailBuilder', tailBuilder));
+    properties.add(
+      ObjectFlagProperty<TailBuilder>.has('tailBuilder', tailBuilder),
+    );
   }
 }
 

@@ -1,5 +1,5 @@
 import 'package:aligned_tooltip/aligned_tooltip.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Whether a tooltip is shown or hidden.
 enum TooltipStatus {
@@ -23,7 +23,7 @@ class AlignedTooltipController extends ValueNotifier<TooltipStatus> {
   /// Creates a controller, hidden by default.
   // TODO: This value is not refelected in the initial state of the tooltip
   AlignedTooltipController({TooltipStatus? value})
-      : super(value ?? TooltipStatus.isHidden) {
+    : super(value ?? TooltipStatus.isHidden) {
     showTooltip = defaultShowTooltip;
     hideTooltip = defaultHideTooltip;
   }

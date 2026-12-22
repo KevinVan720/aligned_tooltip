@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 AxisDirection getAxisDirection({
   required Size size,
@@ -14,22 +14,27 @@ AxisDirection getAxisDirection({
 }) {
   /// Whether there is any space for the child on one of the sides of [axis].
   bool hasSpaceAlong(Axis axis) {
-    final (extent, targetCenter, targetExtent, marginBefore, marginAfter) =
-        switch (axis) {
+    final (
+      extent,
+      targetCenter,
+      targetExtent,
+      marginBefore,
+      marginAfter,
+    ) = switch (axis) {
       Axis.horizontal => (
-          size.width,
-          target.dx,
-          targetSize.width,
-          margin.left,
-          margin.right,
-        ),
+        size.width,
+        target.dx,
+        targetSize.width,
+        margin.left,
+        margin.right,
+      ),
       Axis.vertical => (
-          size.height,
-          target.dy,
-          targetSize.height,
-          margin.top,
-          margin.bottom,
-        ),
+        size.height,
+        target.dy,
+        targetSize.height,
+        margin.top,
+        margin.bottom,
+      ),
     };
     final before =
         targetCenter - targetExtent / 2 - marginBefore - offsetAndTail;
@@ -86,14 +91,17 @@ AxisDirection getAxisDirection({
           !fitsRight &&
           scrollPosition != null &&
           scrollPosition.axis == Axis.horizontal) {
-        fitsLeft = spaceAvailableLeft + scrollPosition.extentBefore >=
+        fitsLeft =
+            spaceAvailableLeft + scrollPosition.extentBefore >=
             childAndOffsetWidth;
-        fitsRight = spaceAvailableRight + scrollPosition.extentAfter >=
+        fitsRight =
+            spaceAvailableRight + scrollPosition.extentAfter >=
             childAndOffsetWidth;
       }
 
-      final tooltipLeft =
-          preferLeft ? fitsLeft || !fitsRight : !(fitsRight || !fitsLeft);
+      final tooltipLeft = preferLeft
+          ? fitsLeft || !fitsRight
+          : !(fitsRight || !fitsLeft);
 
       return tooltipLeft ? AxisDirection.left : AxisDirection.right;
 
@@ -115,14 +123,17 @@ AxisDirection getAxisDirection({
           !fitsBelow &&
           scrollPosition != null &&
           scrollPosition.axis == Axis.vertical) {
-        fitsBelow = spaceAvailableBelow + scrollPosition.extentAfter >=
+        fitsBelow =
+            spaceAvailableBelow + scrollPosition.extentAfter >=
             childAndOffsetHeight;
-        fitsAbove = spaceAvailableAbove + scrollPosition.extentBefore >=
+        fitsAbove =
+            spaceAvailableAbove + scrollPosition.extentBefore >=
             childAndOffsetHeight;
       }
 
-      final tooltipAbove =
-          preferAbove ? fitsAbove || !fitsBelow : !(fitsBelow || !fitsAbove);
+      final tooltipAbove = preferAbove
+          ? fitsAbove || !fitsBelow
+          : !(fitsBelow || !fitsAbove);
 
       return tooltipAbove ? AxisDirection.up : AxisDirection.down;
   }
