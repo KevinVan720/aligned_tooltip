@@ -21,12 +21,12 @@ Tooltips that show any widget, on any side of their target.
 
 | Your app imports | Version |
 | --- | --- |
-| `package:material_ui/material_ui.dart` (Flutter 3.47 or later) | `aligned_tooltip: ^0.1.2` |
-| `package:flutter/material.dart` | `aligned_tooltip: ^0.0.3` |
+| `package:material_ui/material_ui.dart` (Flutter 3.47 or later) | `aligned_tooltip: ^0.1.3` |
+| `package:flutter/material.dart` | `aligned_tooltip: ^0.0.4` |
 
 The two libraries have separate themes, so with the wrong version the tooltips do not use the theme of your app.
 
-This page describes the latest version. Some of it is not available in 0.0.3, see the [changelog](https://pub.dev/packages/aligned_tooltip/changelog).
+Both versions have the same features and fixes.
 
 ## Getting started
 
@@ -201,6 +201,7 @@ An area shows one tooltip at a time.
 ## Accessibility
 
 * Screen readers can open the tooltip with a tap or long press action on the `child`, and close it by using the action again. The content of a non-modal tooltip is announced. For a modal tooltip, the screen reader moves to the content.
+* Use `isModal` if the content has buttons. The content of other tooltips comes after the rest of the page, so it is hard to reach with a screen reader.
 * If the `child` is a button that can be tapped, it keeps its own action and the tooltip is opened with a long press. No action is added if the `child` contains several buttons, a link or a text field, or with `TooltipTriggerMode.manual`. Your app has to provide another way to read the content in that case.
 * VoiceOver on iOS has no long press action, so a "Show tooltip" action is added there instead. This name is not translated: set `semanticsActionLabel` if your app supports other languages.
 * If the `child` is an icon, give it a `semanticLabel`. Otherwise, screen readers cannot tell what it is.

@@ -1,3 +1,13 @@
+## [0.1.3] - December 22, 2026
+
+### Fixed
+
+* A tooltip that is opened with a long press while TalkBack or VoiceOver is on stays open until it is dismissed, as documented. It used to close after `showDuration`, because these screen readers pass a long press on to the app as a touch. A second long press closes the tooltip.
+* Screen readers stop at a target that is a text or an icon in a card or a list tile. It used to be merged into the card, and TalkBack could not open the tooltip because it long pressed the center of the card.
+* The example can be built for Android again. Its Android and iOS folders were too old for current versions of Flutter.
+
+Apps that use `package:flutter/material.dart` get the same features and fixes with version 0.0.4.
+
 ## [0.1.2] - December 22, 2026
 
 ### Fixed
