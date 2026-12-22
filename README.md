@@ -96,7 +96,18 @@ AlignedTooltip(
 ),
 ```
 
-Tapping the barrier (the scrim area around a modal tooltip) always hides the tooltip. `barrierDismissible` only changes how the default barrier is hit tested (`HitTestBehavior.translucent` when `true`, the default, `HitTestBehavior.deferToChild` when `false`); with the default barrier, the tap does not reach the widgets behind it in either case. A barrier that cannot be dismissed by tapping it may come as a separate option in a future version; until then you can build your own barrier with `barrierBuilder`.
+Tapping the barrier (the scrim area around a modal tooltip) hides the tooltip. Set `barrierDismissible` to `false` to prevent that, and put a button in the content that calls `controller.hideTooltip()` instead. Either way, the tap does not reach the widgets behind the barrier.
+
+## Accessibility
+
+* Screen readers can open the tooltip with a tap or long press action on the `child`, and close it by using the action again. The content of a non-modal tooltip is announced. For a modal tooltip, the screen reader moves to the content.
+* If the `child` is a button that can be tapped, it keeps its own action and the tooltip is opened with a long press. No action is added if the `child` contains several buttons, a link or a text field, or with `TooltipTriggerMode.manual`. Your app has to provide another way to read the content in that case.
+* VoiceOver on iOS has no long press action, so a "Show tooltip" action is added there instead. This name is not translated: set `semanticsActionLabel` if your app supports other languages.
+* If the `child` is an icon, give it a `semanticLabel`. Otherwise, screen readers cannot tell what it is.
+* The escape key closes the tooltip, unless it is modal and `barrierDismissible` is `false`.
+* The system back button closes a modal tooltip instead of leaving the page.
+
+If you use a `barrierBuilder`, give your barrier a semantic label, for example with a `Semantics` widget.
 
 ## Customization
 

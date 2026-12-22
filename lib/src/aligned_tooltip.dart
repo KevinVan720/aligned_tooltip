@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:aligned_tooltip/aligned_tooltip.dart';
 import 'package:aligned_tooltip/src/models/target_information.dart';
 import 'package:aligned_tooltip/src/positioned_tooltip.dart';
+import 'package:aligned_tooltip/src/tooltip_trigger_semantics.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 
 part 'aligned_tooltip_entry.dart';
 
@@ -90,6 +93,7 @@ class AlignedTooltip extends StatefulWidget implements AlignedTooltipInterface {
     this.shadow,
     this.showWhenUnlinked = false,
     this.scrollController,
+    this.semanticsActionLabel,
   });
 
   @override
@@ -190,6 +194,9 @@ class AlignedTooltip extends StatefulWidget implements AlignedTooltipInterface {
   final ScrollController? scrollController;
 
   @override
+  final String? semanticsActionLabel;
+
+  @override
   AlignedTooltipState<OverlayEntry> createState() =>
       _AlignedTooltipOverlayState();
 }
@@ -200,9 +207,6 @@ class _AlignedTooltipOverlayState extends AlignedTooltipState<OverlayEntry> {
 
   @override
   OverlayEntry? skrim;
-
-  /// The page this tooltip belongs to, if any.
-  ModalRoute<Object?>? _route;
 
   /// Whether another page, dialog, menu, etc. was opened over the page of this
   /// tooltip.
@@ -215,19 +219,21 @@ class _AlignedTooltipOverlayState extends AlignedTooltipState<OverlayEntry> {
   void didChangeDependencies() {
     super.didChangeDependencies();
 
-    // This is called again when the route is covered or uncovered.
-    _route = ModalRoute.of(context);
-
     // The navigator inserts new routes below the entries it does not know
-    // about: the skrim would stay above the new route and block it.
-    if (skrim != null && _isRouteCovered) {
+    // about: the skrim would stay above the new route and block it. A tooltip
+    // opened by a screen reader would stay above it as well, because there is
+    // no pointer event that hides it.
+    if (_staysOnCoveredRoute) {
       SchedulerBinding.instance.addPostFrameCallback((_) {
-        if (mounted && skrim != null && _isRouteCovered) {
+        if (mounted && _staysOnCoveredRoute) {
           _hideTooltip(immediately: true);
         }
       });
     }
   }
+
+  bool get _staysOnCoveredRoute =>
+      hasEntry && (skrim != null || _openedBySemantics) && _isRouteCovered;
 
   @override
   Future<bool> ensureTooltipVisible() async {
@@ -388,6 +394,7 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
   static const TooltipTriggerMode _defaultTriggerMode =
       TooltipTriggerMode.longPress;
   static const bool _defaultEnableFeedback = true;
+  static const String _defaultActionLabel = 'Show tooltip';
 
   late final AnimationController _animationController;
   late final CurvedAnimation _fadeAnimation;
@@ -419,6 +426,26 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
   late Duration waitDuration;
 
   bool _pressActivated = false;
+
+  /// Whether the tooltip was opened by assistive technology, like a screen
+  /// reader. There are no pointer events that hide it in that case, so it stays
+  /// open until it is dismissed.
+  bool _openedBySemantics = false;
+
+  /// The page this tooltip belongs to, if any.
+  ModalRoute<Object?>? _route;
+
+  /// Lets the system back button dismiss the tooltip. Only created if needed.
+  _DismissOnBack? _dismissOnBack;
+
+  bool _hasKeyHandlers = false;
+
+  /// Whether the tooltip is visible and not fading out.
+  bool get _isOpen =>
+      hasEntry && _animationController.status.isForwardOrCompleted;
+
+  /// Whether the user can dismiss the tooltip without using its content.
+  bool get _isDismissible => !widget.isModal || widget.barrierDismissible;
 
   /// The resolved trigger mode. Resolved in [build].
   late TooltipTriggerMode triggerMode;
@@ -479,6 +506,15 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+
+    // This is called again when the route is covered or uncovered.
+    final route = ModalRoute.of(context);
+    if (route != _route) {
+      _removeDismissOnBack();
+      _route = route;
+      _updateDismissHandlers();
+    }
+
     // The entries use the theme of this widget.
     _markEntriesNeedsBuild();
   }
@@ -521,7 +557,78 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
       ..curve = widget.curve
       ..reverseCurve = widget.reverseCurve;
 
+    _updateDismissHandlers();
     _markEntriesNeedsBuild();
+  }
+
+  /// Listens to the escape key and the system back button while they can
+  /// dismiss the tooltip.
+  void _updateDismissHandlers() {
+    if (_isOpen && _isDismissible) {
+      _addKeyHandlers();
+    } else {
+      _removeKeyHandlers();
+    }
+
+    // Other tooltips are hidden by the pointer or by a timer. The back button
+    // should still leave the page while they are visible.
+    if (_isOpen && (widget.isModal || _openedBySemantics)) {
+      final route = _route;
+      if (route != null && _dismissOnBack == null) {
+        final dismissOnBack = _DismissOnBack(_dismiss);
+        _dismissOnBack = dismissOnBack;
+        route.registerPopEntry(dismissOnBack);
+      }
+      _dismissOnBack?.canPopNotifier.value = false;
+    } else {
+      // It stays registered: the route might be iterating over its entries.
+      _dismissOnBack?.canPopNotifier.value = true;
+    }
+  }
+
+  void _removeDismissOnBack() {
+    final dismissOnBack = _dismissOnBack;
+    if (dismissOnBack == null) return;
+
+    _dismissOnBack = null;
+    _route?.unregisterPopEntry(dismissOnBack);
+    dismissOnBack.canPopNotifier.dispose();
+  }
+
+  void _addKeyHandlers() {
+    if (_hasKeyHandlers) return;
+
+    _hasKeyHandlers = true;
+
+    // This runs before the focused widget and its ancestors handle the key, so
+    // that a dialog that contains the target is not closed as well.
+    FocusManager.instance.addEarlyKeyEventHandler(_handleKeyEvent);
+    // The focus manager does not handle keys if nothing has the focus.
+    HardwareKeyboard.instance.addHandler(_handleUnfocusedKeyEvent);
+  }
+
+  void _removeKeyHandlers() {
+    if (!_hasKeyHandlers) return;
+
+    _hasKeyHandlers = false;
+    FocusManager.instance.removeEarlyKeyEventHandler(_handleKeyEvent);
+    HardwareKeyboard.instance.removeHandler(_handleUnfocusedKeyEvent);
+  }
+
+  KeyEventResult _handleKeyEvent(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape ||
+        !_isOpen) {
+      return KeyEventResult.ignored;
+    }
+
+    _dismiss();
+    return KeyEventResult.handled;
+  }
+
+  bool _handleUnfocusedKeyEvent(KeyEvent event) {
+    return FocusManager.instance.primaryFocus == null &&
+        _handleKeyEvent(event) == KeyEventResult.handled;
   }
 
   void _addBindingListeners() {
@@ -545,8 +652,27 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
   }
 
   void _handleStatusChanged(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed) {
+      _openedBySemantics = false;
+    }
+    _updateDismissHandlers();
+
     if (status == AnimationStatus.dismissed && hasEntry) {
       _hideTooltip(immediately: true);
+    }
+  }
+
+  /// Fades out the tooltip right away, because the user asked for it. Unlike
+  /// [_hideTooltip], it does not wait for [hoverShowDuration].
+  void _dismiss() {
+    cancelShowTimer();
+    cancelHideTimer();
+    _pressActivated = false;
+
+    if (_ticker?.muted ?? false) {
+      _hideTooltip(immediately: true);
+    } else {
+      _animationController.reverse();
     }
   }
 
@@ -753,6 +879,8 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
   @override
   void dispose() {
     _removeBindingListeners();
+    _removeKeyHandlers();
+    _removeDismissOnBack();
     cancelShowTimer();
     cancelHideTimer();
 
@@ -793,6 +921,18 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
     }
   }
 
+  /// Opens the tooltip for assistive technology, or closes it if it is open.
+  void _handleSemanticsTrigger() {
+    if (_isOpen) {
+      _dismiss();
+    } else if (widget.isModal) {
+      _showTooltip();
+    } else {
+      _openedBySemantics = true;
+      _handlePress();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tooltipTheme = TooltipTheme.of(context);
@@ -825,20 +965,24 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
     if (triggerMode == TooltipTriggerMode.manual) {
       result = widget.child;
     } else {
+      final opensOnTap =
+          widget.isModal || triggerMode == TooltipTriggerMode.tap;
+
       result = GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onLongPress: widget.isModal
-            ? null
-            : (triggerMode == TooltipTriggerMode.longPress)
-            ? _handlePress
-            : null,
+        onLongPress: opensOnTap ? null : _handlePress,
         onTap: widget.isModal
             ? _showTooltip
-            : (triggerMode == TooltipTriggerMode.tap)
+            : opensOnTap
             ? _handlePress
             : null,
         excludeFromSemantics: true,
-        child: widget.child,
+        child: TooltipTriggerSemantics(
+          opensOnTap: opensOnTap,
+          actionLabel: widget.semanticsActionLabel ?? _defaultActionLabel,
+          onTrigger: _handleSemanticsTrigger,
+          child: widget.child,
+        ),
       );
 
       // The mouse region is always present for non modal tooltips, even
@@ -863,14 +1007,35 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
         child: barrierBuilder!(context, _animationController, _hideTooltip),
       );
     }
-    return GestureDetector(
-      key: skrimKey,
-      behavior: barrierDismissible
-          ? HitTestBehavior.translucent
-          : HitTestBehavior.deferToChild,
-      onTap: _hideTooltip,
+
+    // Without an [onTap], the barrier still absorbs the taps.
+    Widget barrier = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: barrierDismissible ? _hideTooltip : null,
+      excludeFromSemantics: true,
       child: Container(color: barrierColor),
     );
+
+    if (barrierDismissible) {
+      barrier = Semantics(
+        // After the content, see [_createEntry].
+        sortKey: const OrdinalSortKey(1),
+        container: true,
+        label:
+            Localizations.of<MaterialLocalizations>(
+              context,
+              MaterialLocalizations,
+            )?.modalBarrierDismissLabel ??
+            'Dismiss',
+        textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
+        onTap: _dismiss,
+        onDismiss: _dismiss,
+        child: barrier,
+      );
+    }
+
+    // The widgets behind the barrier cannot be used by a screen reader either.
+    return BlockSemantics(key: skrimKey, child: barrier);
   }
 
   Widget _createEntry() {
@@ -903,9 +1068,19 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
               hitTestBehavior: hitTestBehavior,
               onEnter: _closesOnMouseExit ? _handleContentEnter : null,
               onExit: _closesOnMouseExit ? _handleContentExit : null,
-              child: Material(
-                type: MaterialType.transparency,
-                child: widget.content,
+              child: Semantics(
+                container: true,
+                // A screen reader moves to the content of a modal tooltip, like
+                // it does for a dialog, and announces the content of others.
+                scopesRoute: widget.isModal,
+                explicitChildNodes: widget.isModal,
+                liveRegion: !widget.isModal,
+                sortKey: widget.isModal ? const OrdinalSortKey(0) : null,
+                onDismiss: _isDismissible ? _dismiss : null,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: widget.content,
+                ),
               ),
             ),
           );
@@ -1013,5 +1188,26 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
     );
 
     return TargetInformation(targetSize, target, offsetToTarget);
+  }
+}
+
+/// Makes the system back button call [onDismiss] instead of leaving the page
+/// while [canPopNotifier] is false.
+///
+/// Unlike a [LocalHistoryEntry], it does not change what [Navigator.pop] does,
+/// which might be called by a button in the tooltip.
+class _DismissOnBack extends PopEntry<Object?> {
+  _DismissOnBack(this.onDismiss);
+
+  final VoidCallback onDismiss;
+
+  @override
+  final ValueNotifier<bool> canPopNotifier = ValueNotifier<bool>(true);
+
+  @override
+  void onPopInvokedWithResult(bool didPop, Object? result) {
+    if (!didPop && !canPopNotifier.value) {
+      onDismiss();
+    }
   }
 }

@@ -50,6 +50,7 @@ class AlignedTooltipEntry extends StatefulWidget
     this.shadow,
     this.showWhenUnlinked = false,
     this.scrollController,
+    this.semanticsActionLabel,
   });
 
   @override
@@ -148,6 +149,9 @@ class AlignedTooltipEntry extends StatefulWidget
 
   @override
   final ScrollController? scrollController;
+
+  @override
+  final String? semanticsActionLabel;
 
   @override
   AlignedTooltipState<Widget> createState() => _AlignedTooltipEntryState();
