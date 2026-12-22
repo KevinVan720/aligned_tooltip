@@ -1,3 +1,11 @@
+## [0.1.4] - December 22, 2026
+
+### Added
+
+* `borderSide` draws a border around the tooltip that follows the bubble and its tail, also with a custom `tailBuilder`. It is painted inside of the edge and on top of the content, and does not change the size of the tooltip. There is no border by default.
+
+Apps that use `package:flutter/material.dart` get the same feature with version 0.0.5.
+
 ## [0.1.3] - December 22, 2026
 
 ### Fixed
