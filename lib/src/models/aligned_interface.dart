@@ -4,9 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:aligned_tooltip/src/models/aligned_controller.dart';
 import 'package:aligned_tooltip/src/tooltip_bubble.dart';
 
-/// Signature of a function that wraps the [content] of a tooltip.
-typedef ContentBuilder = Widget Function(BuildContext context, Widget content);
-
 /// {@template aligned_tooltip.overlay.constructor}
 /// A widget that shows a tooltip next to its [child].
 ///
@@ -20,13 +17,14 @@ typedef ContentBuilder = Widget Function(BuildContext context, Widget content);
 /// {@endtemplate}
 ///
 /// This is the interface implemented by [AlignedTooltip] and
-/// [AlignedTooltipEntry].
+/// [AlignedTooltipEntry]. It is not meant to be implemented by other classes: a
+/// new version of this package can add members to it.
 abstract class AlignedTooltipInterface extends StatefulWidget {
   /// Abstract const constructor, for subclasses.
   const AlignedTooltipInterface({super.key});
 
   /// The default [animatedTransitionBuilder]: fades the tooltip in and out.
-  static SingleChildRenderObjectWidget defaultAnimatedTransitionBuilder(
+  static Widget defaultAnimatedTransitionBuilder(
     BuildContext context,
     Animation<double> animation,
     Widget? child,

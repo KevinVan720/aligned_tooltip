@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:aligned_tooltip/aligned_tooltip.dart';
+import 'package:aligned_tooltip/src/aligned_tooltip_area.dart';
 import 'package:aligned_tooltip/src/models/aligned_controller.dart';
 import 'package:aligned_tooltip/src/models/target_information.dart';
 import 'package:aligned_tooltip/src/positioned_tooltip.dart';
@@ -200,15 +201,14 @@ class AlignedTooltip extends StatefulWidget implements AlignedTooltipInterface {
   final String? semanticsActionLabel;
 
   @override
-  AlignedTooltipState<OverlayEntry> createState() =>
-      _AlignedTooltipOverlayState();
+  State<AlignedTooltipInterface> createState() => _AlignedTooltipOverlayState();
 }
 
 class _AlignedTooltipOverlayState extends AlignedTooltipState<OverlayEntry> {
   @override
   OverlayEntry? entry;
 
-  @override
+  /// The entry showing the barrier behind a modal tooltip, if any.
   OverlayEntry? skrim;
 
   /// Whether another page, dialog, menu, etc. was opened over the page of this
@@ -320,9 +320,6 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface> {
   /// The entry showing the tooltip content, if any.
   T? get entry;
 
-  /// The entry showing the barrier behind the tooltip, if any.
-  T? get skrim;
-
   /// Whether the tooltip can be shown at the moment.
   bool get _canBeShown => true;
 
@@ -344,12 +341,6 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface> {
 
   /// Whether this tooltip is currently shown.
   bool get hasEntry => entry != null;
-
-  /// A key derived from the key of the widget, if any.
-  Key? get entryKey {
-    final key = widget.key;
-    return key == null ? null : ValueKey('__entry_${key}__');
-  }
 
   /// A key derived from the key of the widget used for the barrier, if any.
   Key? get skrimKey {
@@ -487,7 +478,11 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface> {
   /// This sucker just gives the controller the newest versions of the
   /// callbacks we have in this state.
   void _attachController(AlignedTooltipController controller) {
-    controller.attach(showTooltip: _showTooltip, hideTooltip: _hideTooltip);
+    attachController(
+      controller,
+      showTooltip: _showTooltip,
+      hideTooltip: _hideTooltip,
+    );
   }
 
   @override
@@ -726,7 +721,7 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface> {
 
   void _show() {
     try {
-      _ensureVisible();
+      ensureTooltipVisible();
     } finally {
       if (!hasEntry) {
         // It could not be shown, so there is nothing to wait for.
@@ -735,26 +730,8 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface> {
     }
   }
 
-  /// Shows the tooltip if it is not already visible.
-  ///
-  /// Completes when the tooltip is fully visible, or if it is hidden before
-  /// that. Returns `false` if the tooltip was already visible, or if it can't be
-  /// shown.
-  Future<bool> ensureTooltipVisible() async {
-    final wasVisible = hasEntry;
-    _ensureVisible();
-
-    if (!mounted || !hasEntry) {
-      return false;
-    }
-    if (!_animationController.isCompleted) {
-      await _addTo(_showRequests);
-    }
-    return !wasVisible;
-  }
-
   /// Shows the tooltip if it is not already visible, and if it can be shown.
-  void _ensureVisible() {
+  void ensureTooltipVisible() {
     cancelShowTimer();
     _showsAfterFrame = false;
 
@@ -990,7 +967,7 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface> {
       }
     }
 
-    _ensureVisible();
+    ensureTooltipVisible();
   }
 
   /// Opens the tooltip for assistive technology, or closes it if it is open.

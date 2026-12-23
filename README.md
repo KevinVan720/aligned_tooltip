@@ -1,7 +1,7 @@
 # aligned_tooltip
 
 [![pub package](https://img.shields.io/pub/v/aligned_tooltip.svg)](https://pub.dev/packages/aligned_tooltip)
-[![CI](https://github.com/KevinVan720/aligned_tooltip/actions/workflows/ci.yml/badge.svg?branch=0.0.x)](https://github.com/KevinVan720/aligned_tooltip/actions/workflows/ci.yml)
+[![CI](https://github.com/KevinVan720/aligned_tooltip/actions/workflows/ci.yml/badge.svg?branch=1.x)](https://github.com/KevinVan720/aligned_tooltip/actions/workflows/ci.yml)
 
 Tooltips that show any widget, on any side of their target.
 
@@ -21,12 +21,12 @@ Tooltips that show any widget, on any side of their target.
 
 | Your app imports | Version |
 | --- | --- |
-| `package:material_ui/material_ui.dart` (Flutter 3.47 or later) | `aligned_tooltip: ^0.1.5` |
-| `package:flutter/material.dart` | `aligned_tooltip: ^0.0.6` |
+| `package:material_ui/material_ui.dart` (Flutter 3.47 or later) | `aligned_tooltip: ^2.0.0` |
+| `package:flutter/material.dart` | `aligned_tooltip: ^1.0.0` |
 
 The two libraries have separate themes, so with the wrong version the tooltips do not use the theme of your app.
 
-This page describes 0.0.4. It has the same features as 0.1.3.
+This page describes 1.0. It has the same features and fixes as 2.0.
 
 ## Getting started
 
@@ -216,8 +216,8 @@ If you use a `barrierBuilder`, give your barrier a semantic label, for example w
 
 ## More
 
-* The [example](https://github.com/KevinVan720/aligned_tooltip/tree/0.0.x/example) has a runnable demo of each recipe.
-* The [API reference](https://pub.dev/documentation/aligned_tooltip/0.0.4/) describes all parameters.
+* The [example](https://github.com/KevinVan720/aligned_tooltip/tree/1.x/example) has a runnable demo of each recipe.
+* The [API reference](https://pub.dev/documentation/aligned_tooltip/1.0.0/) describes all parameters.
 * Issues and pull requests are welcome on [GitHub](https://github.com/KevinVan720/aligned_tooltip/issues).
 
 This package started as a fork of [just_the_tooltip](https://pub.dev/packages/just_the_tooltip).

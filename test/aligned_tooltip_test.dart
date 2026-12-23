@@ -1,9 +1,10 @@
 import 'package:aligned_tooltip/aligned_tooltip.dart';
+import 'package:aligned_tooltip/src/aligned_tooltip.dart'
+    show AlignedTooltipState;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void _ensureTooltipVisible(GlobalKey key) {
-  // The state of the tooltip is public so it can be used to show the tooltip.
   (key.currentState! as AlignedTooltipState).ensureTooltipVisible();
 }
 
@@ -213,48 +214,5 @@ void main() {
       tester.getRect(find.byType(SizedBox).last),
       const Rect.fromLTWH(5.0, 20.0, 50.0, 20.0),
     );
-  });
-
-  testWidgets('the public state tells whether it opened the tooltip', (
-    tester,
-  ) async {
-    final key = GlobalKey();
-    final controller = AlignedTooltipController();
-    addTearDown(controller.dispose);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Center(
-          child: AlignedTooltip(
-            key: key,
-            controller: controller,
-            content: const Text('content'),
-            child: const Text('target'),
-          ),
-        ),
-      ),
-    );
-    final state = key.currentState! as AlignedTooltipState;
-
-    final first = state.ensureTooltipVisible();
-    final second = state.ensureTooltipVisible();
-    await tester.pumpAndSettle();
-    expect(find.text('content'), findsOneWidget);
-    expect(await first, isTrue);
-    expect(await second, isFalse);
-    expect(await state.ensureTooltipVisible(), isFalse);
-
-    // It completes as well if the tooltip is hidden while it fades in.
-    controller.hideTooltip(immediately: true);
-    await tester.pump();
-    expect(find.text('content'), findsNothing);
-    final third = state.ensureTooltipVisible();
-    await tester.pump(const Duration(milliseconds: 10));
-    controller.hideTooltip(immediately: true);
-    await tester.pump();
-    expect(find.text('content'), findsNothing);
-    expect(await third, isTrue);
-
-    await tester.pumpWidget(const SizedBox());
-    expect(await state.ensureTooltipVisible(), isFalse);
   });
 }
