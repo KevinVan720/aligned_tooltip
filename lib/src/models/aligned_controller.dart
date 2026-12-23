@@ -27,6 +27,7 @@ class AlignedTooltipController extends ValueNotifier<TooltipStatus> {
 
   ShowTooltip _showTooltip = defaultShowTooltip;
   HideTooltip _hideTooltip = defaultHideTooltip;
+  bool _isDisposed = false;
 
   /// The [showTooltip] of a controller that is not attached to a tooltip.
   ///
@@ -56,14 +57,21 @@ class AlignedTooltipController extends ValueNotifier<TooltipStatus> {
     this.hideTooltip = hideTooltip;
   }
 
-  /// Shows the tooltip. Completes when the tooltip is fully visible.
+  /// Shows the tooltip.
+  ///
+  /// Completes when the tooltip is fully visible, or if it is hidden before
+  /// that: the last call of [showTooltip] or [hideTooltip] wins, and the user
+  /// can dismiss the tooltip as well. The [value] tells which one it is.
   ///
   /// This can be used as a callback, for example as the `onPressed` of a button,
   /// also before the controller is attached to a tooltip.
   ShowTooltip get showTooltip => _callShowTooltip;
   set showTooltip(ShowTooltip value) => _showTooltip = value;
 
-  /// Hides the tooltip. Completes when the tooltip is fully hidden.
+  /// Hides the tooltip.
+  ///
+  /// Completes when the tooltip is fully hidden, or if it is shown again before
+  /// that.
   ///
   /// This can be used as a callback, like [showTooltip].
   HideTooltip get hideTooltip => _callHideTooltip;
@@ -78,4 +86,21 @@ class AlignedTooltipController extends ValueNotifier<TooltipStatus> {
 
   Future<void> _callHideTooltip({bool immediately = false}) =>
       _hideTooltip(immediately: immediately);
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
+  }
+}
+
+/// Sets the [AlignedTooltipController.value]. Called by the tooltip that uses
+/// the [controller].
+///
+/// An open tooltip is only hidden after it was removed from the page. The
+/// [controller] can be disposed by then.
+void updateStatus(AlignedTooltipController controller, TooltipStatus status) {
+  if (!controller._isDisposed) {
+    controller.value = status;
+  }
 }
