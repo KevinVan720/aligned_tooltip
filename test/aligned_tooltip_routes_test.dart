@@ -237,6 +237,77 @@ void main() {
     });
   }
 
+  testWidgets('nobody waits for a modal tooltip on a covered page', (
+    tester,
+  ) async {
+    await pumpHome(tester, tooltip());
+    navigatorKey.currentState!.push(nextRoute());
+    await tester.pumpAndSettle();
+    var completed = false;
+    controller.showTooltip().whenComplete(() => completed = true);
+    await tester.pump(Duration.zero);
+    await tester.pump(kFadeIn);
+    expect(completed, isTrue);
+    expect(controller.value, TooltipStatus.isHidden);
+
+    // It does not appear later on either.
+    navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(contentFinder, findsNothing);
+    expect(shown, 0);
+  });
+
+  testWidgets('a modal tooltip does not need a Navigator', (tester) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Overlay.wrap(child: Center(child: tooltip())),
+      ),
+    );
+    await show(tester);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(contentFinder, findsNothing);
+    expect(dismissed, 1);
+  });
+
+  testWidgets('a tooltip does not stop to fade out when it is covered', (
+    tester,
+  ) async {
+    await pumpHome(
+      tester,
+      AlignedTooltip(
+        controller: controller,
+        // The transition of the page ends in the middle of this.
+        fadeOutDuration: const Duration(seconds: 1),
+        onDismiss: () => dismissed++,
+        content: content(),
+        child: target(),
+      ),
+    );
+    await show(tester);
+    controller.hideTooltip();
+    navigatorKey.currentState!.push(nextRoute());
+    await pumpFor(tester, const Duration(seconds: 2));
+    expect(find.text('next'), findsOneWidget);
+    expect(find.byKey(contentKey, skipOffstage: false), findsNothing);
+    expect(dismissed, 1);
+    expect(controller.value, TooltipStatus.isHidden);
+  });
+
+  testWidgets('a tooltip closes in time when a page is pushed', (tester) async {
+    await pumpHome(tester, tooltip(isModal: false));
+    await tester.longPress(find.byKey(targetKey));
+    await tester.pump(kFadeIn);
+    expect(contentFinder, findsOneWidget);
+    navigatorKey.currentState!.push(nextRoute());
+    await pumpFor(tester, const Duration(seconds: 1));
+    expect(contentFinder, findsOneWidget);
+    await pumpFor(tester, const Duration(seconds: 1));
+    expect(contentFinder, findsNothing);
+    expect(dismissed, 1);
+  });
+
   testWidgets('a non-modal tooltip stays open under a pushed page', (
     tester,
   ) async {
@@ -268,7 +339,7 @@ void main() {
     tickersEnabled.value = false;
     await tester.pump();
     await tester.tapAt(const Offset(10, 10));
-    await tester.pump(const Duration(seconds: 1));
+    await pumpFor(tester, const Duration(seconds: 1));
     expect(contentFinder, findsNothing);
     expect(dismissed, 1);
   });

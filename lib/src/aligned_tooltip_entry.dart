@@ -204,34 +204,8 @@ class _AlignedTooltipEntryState extends AlignedTooltipState<Widget> {
 
     // The tooltip of another entry replaced this one.
     _ownEntry = null;
-    cancelShowTimer();
-    cancelHideTimer();
-    _resetContentPointers();
-    widget.onDismiss?.call();
-    if (mounted) {
-      _controller.value = TooltipStatus.isHidden;
-      _animationController.reset();
-    }
-  }
-
-  @override
-  Future<bool> ensureTooltipVisible() async {
-    cancelShowTimer();
-
-    if (!mounted) {
-      return false;
-    }
-
-    if (hasEntry) {
-      cancelHideTimer();
-
-      await _animationController.forward();
-      return false; // Already visible.
-    }
-
-    _createNewEntries();
-    await _animationController.forward();
-    return true;
+    _cancelShow();
+    _handleRemoved(wasShowing: true);
   }
 
   @override
@@ -260,10 +234,6 @@ class _AlignedTooltipEntryState extends AlignedTooltipState<Widget> {
 
   @override
   void _removeEntries() {
-    cancelHideTimer();
-    cancelShowTimer();
-    _resetContentPointers();
-
     // Never remove the tooltip of another entry of the same area.
     if (hasEntry) {
       _ownEntry = null;

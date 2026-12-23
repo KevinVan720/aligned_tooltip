@@ -1,3 +1,18 @@
+## [0.0.6] - December 23, 2026
+
+### Fixed
+
+* What is asked for last wins. A tooltip that was shown and hidden in the same frame stayed open, and a tooltip with a `waitDuration` did not come back if the mouse returned while it faded out.
+* The futures of `controller.showTooltip` and `controller.hideTooltip` always complete. If the tooltip was dismissed while it faded in, shown again, or removed, they did not, and code after an `await` never ran.
+* A tooltip no longer gets stuck above a page that is opened while it is visible. If it was opened with a press, it stayed there until the next tap, and if it was fading in or out, it stayed half transparent.
+* A tooltip that is opened by hovering closes soon after the mouse leaves. After a press that was dismissed right away, it stayed for `showDuration`.
+* The controller reports `TooltipStatus.isHidden` if an open tooltip is removed from the page.
+* `onShow` is not called again if the tooltip is already open.
+* `onShow` and `onDismiss` can show or hide the tooltip. Hiding it in `onDismiss` used to overflow the stack.
+* The tail of a tooltip on the right only depends on the corners next to it if every corner has a different radius.
+
+Apps that use `package:material_ui` get the same fixes with version 0.1.5.
+
 ## [0.0.5] - December 22, 2026
 
 This version has the same features and fixes as 0.1.4, which is for apps that use `package:material_ui`.

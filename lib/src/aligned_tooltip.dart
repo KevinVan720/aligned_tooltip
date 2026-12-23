@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:aligned_tooltip/aligned_tooltip.dart';
+import 'package:aligned_tooltip/src/models/aligned_controller.dart';
 import 'package:aligned_tooltip/src/models/target_information.dart';
 import 'package:aligned_tooltip/src/positioned_tooltip.dart';
 import 'package:aligned_tooltip/src/tooltip_bubble.dart';
@@ -237,31 +238,9 @@ class _AlignedTooltipOverlayState extends AlignedTooltipState<OverlayEntry> {
   bool get _staysOnCoveredRoute =>
       hasEntry && (skrim != null || _openedWithScreenReader) && _isRouteCovered;
 
+  // The skrim would block the route that covers the page of this tooltip.
   @override
-  Future<bool> ensureTooltipVisible() async {
-    cancelShowTimer();
-
-    if (!mounted) {
-      return false;
-    }
-
-    // The skrim would block the route that covers the page of this tooltip.
-    if (widget.isModal && !hasEntry && _isRouteCovered) {
-      return false;
-    }
-
-    // Already visible.
-    if (hasEntry) {
-      cancelHideTimer();
-
-      await _animationController.forward();
-      return false;
-    }
-
-    _createNewEntries();
-    await _animationController.forward();
-    return true;
-  }
+  bool get _canBeShown => !widget.isModal || !_isRouteCovered;
 
   @override
   Widget build(BuildContext context) {
@@ -298,10 +277,6 @@ class _AlignedTooltipOverlayState extends AlignedTooltipState<OverlayEntry> {
 
   @override
   void _removeEntries() {
-    cancelHideTimer();
-    cancelShowTimer();
-    _resetContentPointers();
-
     final entry = this.entry;
     final skrim = this.skrim;
     this.entry = null;
@@ -337,8 +312,7 @@ class _AlignedTooltipOverlayState extends AlignedTooltipState<OverlayEntry> {
 ///
 /// [T] is the type of the entries inserted in the tree to show the tooltip:
 /// [OverlayEntry] for [AlignedTooltip] and [Widget] for [AlignedTooltipEntry].
-abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
-    with SingleTickerProviderStateMixin {
+abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface> {
   /// Abstract constructor, for the states of [AlignedTooltip] and
   /// [AlignedTooltipEntry].
   AlignedTooltipState();
@@ -349,13 +323,8 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
   /// The entry showing the barrier behind the tooltip, if any.
   T? get skrim;
 
-  /// Shows the tooltip if it is not already visible.
-  ///
-  /// Returns `false` when the tooltip was already visible or if the context has
-  /// become null.
-  ///
-  /// Copied from [Tooltip]
-  Future<bool> ensureTooltipVisible();
+  /// Whether the tooltip can be shown at the moment.
+  bool get _canBeShown => true;
 
   /// Creates both the tooltip entry and the tooltip entry. How they are
   /// inserted into the tree is dependent on tooltip strategy of using
@@ -399,9 +368,23 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
 
   late final AnimationController _animationController;
   late final CurvedAnimation _fadeAnimation;
-  Ticker? _ticker;
   Timer? _hideTimer;
   Timer? _showTimer;
+
+  /// Whether the tooltip is going to be shown after the current frame.
+  bool _showsAfterFrame = false;
+
+  /// Whether the tooltip should hide once it is fully visible.
+  bool _autoClose = false;
+
+  /// Whether the tooltip has been fully visible since it was opened.
+  bool _wasShown = false;
+
+  /// The callers that wait until the tooltip is shown or hidden. The last call
+  /// of [_showTooltip] or [_hideTooltip] wins, and completes the ones that wait
+  /// for the opposite.
+  final _showRequests = <Completer<void>>[];
+  final _hideRequests = <Completer<void>>[];
 
   /// The pointers that were pressed on the tooltip and not released yet.
   final _contentPointers = <int>{};
@@ -489,7 +472,7 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
     _animationController = AnimationController(
       duration: widget.fadeInDuration,
       reverseDuration: widget.fadeOutDuration,
-      vsync: this,
+      vsync: const _UnmutedTickerProvider(),
     )..addStatusListener(_handleStatusChanged);
     _fadeAnimation = CurvedAnimation(
       parent: _animationController,
@@ -499,11 +482,6 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
 
     _controller = widget.controller ?? AlignedTooltipController();
     _attachController(_controller);
-  }
-
-  @override
-  Ticker createTicker(TickerCallback onTick) {
-    return _ticker = super.createTicker(onTick);
   }
 
   /// This sucker just gives the controller the newest versions of the
@@ -665,77 +643,52 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
     }
     _updateDismissHandlers();
 
-    if (status == AnimationStatus.dismissed && hasEntry) {
-      _hideTooltip(immediately: true);
+    if (status == AnimationStatus.completed) {
+      _handleShown();
+    } else if (status == AnimationStatus.dismissed && hasEntry) {
+      _removeTooltip();
     }
   }
 
   /// Fades out the tooltip right away, because the user asked for it. Unlike
   /// [_hideTooltip], it does not wait for [hoverShowDuration].
   void _dismiss() {
-    cancelShowTimer();
+    _cancelShow();
     cancelHideTimer();
     _pressActivated = false;
-
-    if (_ticker?.muted ?? false) {
-      _hideTooltip(immediately: true);
-    } else {
-      _animationController.reverse();
-    }
+    _fadeOut();
   }
+
+  /// Fades out the tooltip. It is removed by [_handleStatusChanged] afterwards.
+  void _fadeOut() => _animationController.reverse();
 
   /// Hides the tooltip if it is currently visible. If [immediately] is true,
-  /// the tooltip will be hidden immediately. Otherwise, the tooltip will be
-  /// hidden after the current animation completes. In either case,
-  /// this future will complete once the tooltip has been completely hidden.
+  /// the tooltip is removed right away. Otherwise, it fades out after a delay.
+  ///
+  /// The future completes once the tooltip is completely hidden, or if it is
+  /// shown again before that.
   Future<void> _hideTooltip({bool immediately = false}) {
-    cancelShowTimer();
+    _cancelShow();
 
-    final completer = Completer<void>();
-    final future = completer.future;
-
-    // While the ticker is muted, for example because the target is offstage,
-    // the fade out animation would never complete.
-    if (immediately || (_ticker?.muted ?? false)) {
-      final wasShowing = hasEntry;
-
-      if (wasShowing) {
-        widget.onDismiss?.call();
-      }
-
-      if (mounted) {
-        _controller.value = TooltipStatus.isHidden;
-      }
-
-      _removeEntries();
-
-      // Next time the tooltip is shown, it fades in again.
-      if (mounted) {
-        _animationController.reset();
-      }
-
-      completer.complete();
-      return future;
-    }
-
-    Future<void> reverse() async {
-      if (mounted) {
-        await _animationController.reverse();
-      }
-      completer.complete();
-    }
-
-    if (_pressActivated) {
-      _hideTimer ??= Timer(showDuration, reverse);
-    } else {
-      _hideTimer ??= Timer(hoverShowDuration, reverse);
-    }
-
+    final delay = _pressActivated ? showDuration : hoverShowDuration;
     _pressActivated = false;
 
-    return future;
+    if (immediately) {
+      _removeTooltip();
+    }
+    if (!hasEntry) {
+      return Future<void>.value();
+    }
+
+    _hideTimer ??= Timer(delay, _fadeOut);
+    return _addTo(_hideRequests);
   }
 
+  /// Shows the tooltip after [waitDuration], or after the current frame if
+  /// [immediately] is true.
+  ///
+  /// The future completes once the tooltip is fully visible, or if it is hidden
+  /// before that.
   Future<void> _showTooltip({
     bool immediately = false,
 
@@ -748,56 +701,149 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
       return Future<void>.value();
     }
 
-    cancelHideTimer();
-
-    final completer = Completer<void>();
-    final future = completer.future.then((_) {
-      if (!mounted) {
-        return;
-      }
-
-      _handleShown();
-
-      if (autoClose) {
-        _hideTooltip();
-      }
-    });
+    _cancelHide();
+    _autoClose = autoClose;
 
     if (immediately) {
+      _showsAfterFrame = true;
       // We add a postFrameCallback here because we need run *after* the global
       // _handlePointerEvent has been called (which happens after every tap
       // event).
       SchedulerBinding.instance
-        ..addPostFrameCallback((_) async {
-          if (mounted) {
-            await ensureTooltipVisible();
+        ..addPostFrameCallback((_) {
+          if (_showsAfterFrame) {
+            _show();
           }
-          completer.complete();
         })
         // Post frame callbacks do not schedule a frame by themselves.
         ..ensureVisualUpdate();
-
-      return future;
+    } else {
+      _showTimer ??= Timer(waitDuration, _show);
     }
 
-    _showTimer ??= Timer(waitDuration, () async {
-      if (mounted) {
-        await ensureTooltipVisible();
-      }
-      completer.complete();
-    });
-
-    return future;
+    return _addTo(_showRequests);
   }
 
-  /// Called once the tooltip is fully visible.
-  void _handleShown() {
-    if (!hasEntry) {
+  void _show() {
+    try {
+      _ensureVisible();
+    } finally {
+      if (!hasEntry) {
+        // It could not be shown, so there is nothing to wait for.
+        _complete(_showRequests);
+      }
+    }
+  }
+
+  /// Shows the tooltip if it is not already visible.
+  ///
+  /// Completes when the tooltip is fully visible, or if it is hidden before
+  /// that. Returns `false` if the tooltip was already visible, or if it can't be
+  /// shown.
+  Future<bool> ensureTooltipVisible() async {
+    final wasVisible = hasEntry;
+    _ensureVisible();
+
+    if (!mounted || !hasEntry) {
+      return false;
+    }
+    if (!_animationController.isCompleted) {
+      await _addTo(_showRequests);
+    }
+    return !wasVisible;
+  }
+
+  /// Shows the tooltip if it is not already visible, and if it can be shown.
+  void _ensureVisible() {
+    cancelShowTimer();
+    _showsAfterFrame = false;
+
+    if (!mounted || (!hasEntry && !_canBeShown)) {
       return;
     }
 
-    widget.onShow?.call();
-    _controller.value = TooltipStatus.isShowing;
+    _cancelHide();
+
+    if (!hasEntry) {
+      _createNewEntries();
+    }
+
+    _animationController.forward();
+    if (_animationController.isCompleted) {
+      // Without an animation, there is no change of its status.
+      _handleShown();
+    }
+  }
+
+  /// Called when the tooltip is fully visible.
+  void _handleShown() {
+    if (!_wasShown) {
+      _wasShown = true;
+      widget.onShow?.call();
+      // The callback might have hidden it already.
+      if (hasEntry) {
+        updateStatus(_controller, TooltipStatus.isShowing);
+      }
+    }
+
+    _complete(_showRequests);
+
+    if (_autoClose) {
+      _hideTooltip();
+    }
+  }
+
+  /// Removes the tooltip without an animation.
+  void _removeTooltip() {
+    final wasShowing = hasEntry;
+    _removeEntries();
+    _handleRemoved(wasShowing: wasShowing);
+  }
+
+  /// Called when the entries of the tooltip have been removed.
+  void _handleRemoved({required bool wasShowing}) {
+    cancelHideTimer();
+    _resetContentPointers();
+    _wasShown = false;
+
+    // Next time the tooltip is shown, it fades in again.
+    if (mounted) {
+      _animationController.reset();
+    }
+
+    if (wasShowing) {
+      widget.onDismiss?.call();
+    }
+
+    updateStatus(_controller, TooltipStatus.isHidden);
+    _complete(_hideRequests);
+  }
+
+  /// Forgets that the tooltip should be shown.
+  void _cancelShow() {
+    cancelShowTimer();
+    _showsAfterFrame = false;
+    _autoClose = false;
+    _complete(_showRequests);
+  }
+
+  /// Forgets that the tooltip should be hidden.
+  void _cancelHide() {
+    cancelHideTimer();
+    _complete(_hideRequests);
+  }
+
+  static Future<void> _addTo(List<Completer<void>> requests) {
+    final completer = Completer<void>();
+    requests.add(completer);
+    return completer.future;
+  }
+
+  static void _complete(List<Completer<void>> requests) {
+    for (final request in requests) {
+      request.complete();
+    }
+    requests.clear();
   }
 
   /// Cancels the timer that will show the tooltip, if any.
@@ -820,9 +866,11 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
     if (event is PointerUpEvent || event is PointerCancelEvent) {
       _contentPointers.remove(event.pointer);
 
-      // While the mouse is over the tooltip, it only closes on exit.
+      // While the mouse is over the tooltip, it only closes on exit. A tap can
+      // also ask for the tooltip to be shown, see [_showTooltip].
       if (hasEntry &&
           !_openedWithScreenReader &&
+          !_showsAfterFrame &&
           !(isContentPointer && _isContentHovered)) {
         _hideTooltip();
       }
@@ -860,7 +908,7 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
 
   /// Cancels the pending or ongoing disappearance of the tooltip, if any.
   void _keepVisible() {
-    cancelHideTimer();
+    _cancelHide();
 
     if (_animationController.status == AnimationStatus.reverse) {
       _animationController.forward();
@@ -880,7 +928,7 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
         _hideTooltip(immediately: true);
       }
 
-      cancelShowTimer();
+      _cancelShow();
     });
 
     super.deactivate();
@@ -891,7 +939,7 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
     _removeBindingListeners();
     _removeKeyHandlers();
     _removeDismissOnBack();
-    cancelShowTimer();
+    _cancelShow();
     cancelHideTimer();
 
     _fadeAnimation.dispose();
@@ -907,6 +955,7 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
     // sure they are removed even if they were not shown anymore by then.
     SchedulerBinding.instance.addPostFrameCallback((_) {
       _removeEntries();
+      _complete(_hideRequests);
     });
 
     super.dispose();
@@ -930,11 +979,10 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
     _handlePress();
   }
 
-  Future<void> _handlePress() async {
+  void _handlePress() {
     _pressActivated = true;
 
-    final tooltipCreated = !hasEntry;
-    if (tooltipCreated && enableFeedback) {
+    if (!hasEntry && enableFeedback) {
       if (triggerMode == TooltipTriggerMode.longPress) {
         Feedback.forLongPress(context);
       } else {
@@ -942,11 +990,7 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
       }
     }
 
-    await ensureTooltipVisible();
-
-    if (mounted) {
-      _handleShown();
-    }
+    _ensureVisible();
   }
 
   /// Opens the tooltip for assistive technology, or closes it if it is open.
@@ -1224,6 +1268,17 @@ abstract class AlignedTooltipState<T> extends State<AlignedTooltipInterface>
 
     return TargetInformation(targetSize, target, offsetToTarget);
   }
+}
+
+/// Lets the tooltip fade in and out while the tickers of its page are muted.
+///
+/// That is the case once another page covers it. The tooltip is above both, so
+/// it would stay there in the middle of its animation.
+class _UnmutedTickerProvider implements TickerProvider {
+  const _UnmutedTickerProvider();
+
+  @override
+  Ticker createTicker(TickerCallback onTick) => Ticker(onTick);
 }
 
 /// Makes the system back button call [onDismiss] instead of leaving the page
