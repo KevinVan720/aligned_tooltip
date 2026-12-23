@@ -11,7 +11,9 @@
 /// space.
 library;
 
-export 'src/aligned_tooltip.dart';
-export 'src/aligned_tooltip_area.dart' hide AlignedTooltipAreaState;
-export 'src/models/aligned_controller.dart' hide updateStatus;
+export 'src/aligned_tooltip.dart' hide AlignedTooltipState;
+export 'src/aligned_tooltip_area.dart' show AlignedTooltipArea, TooltipBuilder;
+export 'src/models/aligned_controller.dart'
+    show AlignedTooltipController, TooltipStatus;
 export 'src/models/aligned_interface.dart';
+export 'src/tooltip_bubble.dart' show TailBuilder;

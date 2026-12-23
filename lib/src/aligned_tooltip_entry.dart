@@ -158,7 +158,7 @@ class AlignedTooltipEntry extends StatefulWidget
   final String? semanticsActionLabel;
 
   @override
-  AlignedTooltipState<Widget> createState() => _AlignedTooltipEntryState();
+  State<AlignedTooltipInterface> createState() => _AlignedTooltipEntryState();
 }
 
 class _AlignedTooltipEntryState extends AlignedTooltipState<Widget> {
@@ -171,9 +171,6 @@ class _AlignedTooltipEntryState extends AlignedTooltipState<Widget> {
 
   @override
   Widget? get entry => area?.data.entry.value;
-
-  @override
-  Widget? get skrim => area?.data.skrim.value;
 
   @override
   bool get hasEntry => _ownEntry != null && identical(entry, _ownEntry);
@@ -210,7 +207,7 @@ class _AlignedTooltipEntryState extends AlignedTooltipState<Widget> {
 
   @override
   void _createNewEntries() {
-    final tooltipArea = area?.data ?? AlignedTooltipArea.of(context);
+    final tooltipArea = area?.data ?? AlignedTooltipAreaState.of(context);
     final entry = _createEntry();
     // Only modal tooltips have a skrim, like [AlignedTooltip].
     final skrim = widget.isModal ? _createSkrim() : null;

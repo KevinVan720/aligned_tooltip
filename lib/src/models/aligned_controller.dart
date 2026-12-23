@@ -1,5 +1,5 @@
 import 'package:aligned_tooltip/aligned_tooltip.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 
 /// Whether a tooltip is shown or hidden.
 enum TooltipStatus {
@@ -25,37 +25,9 @@ class AlignedTooltipController extends ValueNotifier<TooltipStatus> {
   AlignedTooltipController({TooltipStatus? value})
     : super(value ?? TooltipStatus.isHidden);
 
-  ShowTooltip _showTooltip = defaultShowTooltip;
-  HideTooltip _hideTooltip = defaultHideTooltip;
+  ShowTooltip? _showTooltip;
+  HideTooltip? _hideTooltip;
   bool _isDisposed = false;
-
-  /// The [showTooltip] of a controller that is not attached to a tooltip.
-  ///
-  /// Throws a [StateError].
-  static Future<void> defaultShowTooltip({
-    bool immediately = false,
-    bool autoClose = false,
-  }) {
-    throw StateError('This controller has not been attached to a tooltip yet.');
-  }
-
-  /// The [hideTooltip] of a controller that is not attached to a tooltip.
-  ///
-  /// Throws a [StateError].
-  static Future<void> defaultHideTooltip({bool immediately = false}) {
-    throw StateError('This controller has not been attached to a tooltip yet.');
-  }
-
-  /// Called by the tooltip using this controller to provide the
-  /// implementations of [showTooltip] and [hideTooltip].
-  @mustCallSuper
-  void attach({
-    required ShowTooltip showTooltip,
-    required HideTooltip hideTooltip,
-  }) {
-    this.showTooltip = showTooltip;
-    this.hideTooltip = hideTooltip;
-  }
 
   /// Shows the tooltip.
   ///
@@ -64,9 +36,9 @@ class AlignedTooltipController extends ValueNotifier<TooltipStatus> {
   /// can dismiss the tooltip as well. The [value] tells which one it is.
   ///
   /// This can be used as a callback, for example as the `onPressed` of a button,
-  /// also before the controller is attached to a tooltip.
+  /// also before the controller is attached to a tooltip. Throws a [StateError]
+  /// if it is not attached to one when it is called.
   ShowTooltip get showTooltip => _callShowTooltip;
-  set showTooltip(ShowTooltip value) => _showTooltip = value;
 
   /// Hides the tooltip.
   ///
@@ -75,17 +47,23 @@ class AlignedTooltipController extends ValueNotifier<TooltipStatus> {
   ///
   /// This can be used as a callback, like [showTooltip].
   HideTooltip get hideTooltip => _callHideTooltip;
-  set hideTooltip(HideTooltip value) => _hideTooltip = value;
 
   // Always the same functions, whatever the controller is attached to. The
   // widget that uses them as callbacks is often built before the tooltip.
   Future<void> _callShowTooltip({
     bool immediately = false,
     bool autoClose = false,
-  }) => _showTooltip(immediately: immediately, autoClose: autoClose);
+  }) => (_showTooltip ?? _throwNotAttached())(
+    immediately: immediately,
+    autoClose: autoClose,
+  );
 
   Future<void> _callHideTooltip({bool immediately = false}) =>
-      _hideTooltip(immediately: immediately);
+      (_hideTooltip ?? _throwNotAttached())(immediately: immediately);
+
+  Never _throwNotAttached() => throw StateError(
+    'This controller has not been attached to a tooltip yet.',
+  );
 
   @override
   void dispose() {
@@ -103,4 +81,17 @@ void updateStatus(AlignedTooltipController controller, TooltipStatus status) {
   if (!controller._isDisposed) {
     controller.value = status;
   }
+}
+
+/// Sets what [AlignedTooltipController.showTooltip] and
+/// [AlignedTooltipController.hideTooltip] do. Called by the tooltip that uses
+/// the [controller].
+void attachController(
+  AlignedTooltipController controller, {
+  required ShowTooltip showTooltip,
+  required HideTooltip hideTooltip,
+}) {
+  controller
+    .._showTooltip = showTooltip
+    .._hideTooltip = hideTooltip;
 }

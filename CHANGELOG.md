@@ -1,3 +1,27 @@
+## [2.0.0] - December 23, 2026
+
+The first stable release for apps that use `package:material_ui`. It has all features and fixes of 0.1.5. From now on, only a new major version can break your code. Apps that use `package:flutter/material.dart` get the same with version 1.0.0.
+
+To upgrade from 0.1.x, change the version in your `pubspec.yaml` to `^2.0.0`. Your code does not have to change, unless it uses one of the internals below.
+
+### Removed
+
+These were public by accident:
+
+* `AlignedTooltipState`. Show a tooltip from code with an `AlignedTooltipController`.
+* `InheritedTooltipArea`, `AlignedTooltipArea.of` and `AlignedTooltipArea.maybeOf`.
+* `attach`, `defaultShowTooltip` and `defaultHideTooltip` of `AlignedTooltipController`. Its `showTooltip` and `hideTooltip` can't be replaced anymore.
+* The typedef `ContentBuilder`, which was not used.
+
+### Changed
+
+* `AlignedTooltipInterface.defaultAnimatedTransitionBuilder` returns a `Widget` instead of a `SingleChildRenderObjectWidget`.
+
+### Added
+
+* The typedef `TailBuilder`, the type of the `tailBuilder`, can be used in your code.
+* An `AlignedTooltipEntry` that is not in an `AlignedTooltipArea` explains what is missing, also in release mode.
+
 ## [0.1.5] - December 23, 2026
 
 ### Fixed

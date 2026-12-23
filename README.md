@@ -21,8 +21,8 @@ Tooltips that show any widget, on any side of their target.
 
 | Your app imports | Version |
 | --- | --- |
-| `package:material_ui/material_ui.dart` (Flutter 3.47 or later) | `aligned_tooltip: ^0.1.5` |
-| `package:flutter/material.dart` | `aligned_tooltip: ^0.0.6` |
+| `package:material_ui/material_ui.dart` (Flutter 3.47 or later) | `aligned_tooltip: ^2.0.0` |
+| `package:flutter/material.dart` | `aligned_tooltip: ^1.0.0` |
 
 The two libraries have separate themes, so with the wrong version the tooltips do not use the theme of your app.
 
