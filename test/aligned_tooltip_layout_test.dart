@@ -565,7 +565,7 @@ void main() {
       double tailLength = 16,
       double tailBaseWidth = 32,
       double elevation = 4,
-      BorderRadius borderRadius = BorderRadius.zero,
+      BorderRadiusGeometry borderRadius = BorderRadius.zero,
       Shadow? shadow,
       EdgeInsetsGeometry margin = const EdgeInsets.all(8),
       AxisDirection direction = AxisDirection.down,
@@ -646,6 +646,23 @@ void main() {
         ..shadow()
         ..path(excludes: const [corner]),
     );
+    const start10 = BorderRadiusDirectional.only(topStart: Radius.circular(10));
+    for (final direction in TextDirection.values) {
+      await tester.pumpWidget(
+        build(borderRadius: start10, textDirection: direction),
+      );
+      await tester.pump();
+      expect(
+        bubble,
+        direction == TextDirection.ltr
+            ? (paints
+              ..shadow()
+              ..path(excludes: const [corner]))
+            : (paints
+              ..shadow()
+              ..path(includes: const [corner])),
+      );
+    }
     await update(build(tailBaseWidth: 10));
     expect(
       bubble,
