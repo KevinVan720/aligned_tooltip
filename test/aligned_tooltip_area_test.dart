@@ -1,4 +1,6 @@
 import 'package:aligned_tooltip/aligned_tooltip.dart';
+import 'package:aligned_tooltip/src/aligned_tooltip.dart'
+    show AlignedTooltipState;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -456,36 +458,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('AlignedTooltipArea.of and maybeOf', (tester) async {
-    BuildContext? inside;
-    BuildContext? outside;
+  testWidgets('an entry without an area explains what is missing', (
+    tester,
+  ) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: Column(
-          children: [
-            Builder(
-              builder: (context) {
-                outside = context;
-                return const SizedBox();
-              },
-            ),
-            Expanded(
-              child: AlignedTooltipArea(
-                builder: (context, tooltip, scrim) {
-                  inside = context;
-                  return const SizedBox();
-                },
-              ),
-            ),
-          ],
+      const MaterialApp(
+        home: AlignedTooltipEntry(
+          content: Text('content'),
+          child: Text('target'),
         ),
       ),
     );
 
-    expect(AlignedTooltipArea.maybeOf(outside!), isNull);
-    expect(AlignedTooltipArea.maybeOf(inside!), isNotNull);
-    expect(AlignedTooltipArea.of(inside!), AlignedTooltipArea.maybeOf(inside!));
-    expect(() => AlignedTooltipArea.of(outside!), throwsFlutterError);
+    final state = tester.state<AlignedTooltipState<Widget>>(
+      find.byType(AlignedTooltipEntry),
+    );
+    expect(
+      state.ensureTooltipVisible,
+      throwsA(
+        isFlutterError.having(
+          (error) => error.message,
+          'message',
+          contains('needs an AlignedTooltipArea above it'),
+        ),
+      ),
+    );
   });
 
   testWidgets('the side is chosen with the space of the area', (tester) async {

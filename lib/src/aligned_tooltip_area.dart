@@ -15,7 +15,7 @@ typedef TooltipBuilder = Widget Function(
 );
 
 /// Makes the [AlignedTooltipAreaState] of an [AlignedTooltipArea] available
-/// to its descendants. Use [AlignedTooltipArea.of] to retrieve it.
+/// to its descendants. Use [AlignedTooltipAreaState.of] to retrieve it.
 class InheritedTooltipArea extends InheritedWidget {
   /// The state of the [AlignedTooltipArea] that manages the tooltips of its
   /// [AlignedTooltipEntry] descendants.
@@ -85,35 +85,6 @@ class AlignedTooltipArea extends StatefulWidget {
   /// descendants where [builder] places them.
   const AlignedTooltipArea({super.key, required this.builder});
 
-  /// Used to retrieve the scope of the tooltip. This scope is responsible for
-  /// managing the children `AlignedTooltip`s
-  static AlignedTooltipAreaState of(BuildContext context) {
-    final scope = context
-        .dependOnInheritedWidgetOfExactType<InheritedTooltipArea>();
-
-    assert(() {
-      if (scope == null) {
-        throw FlutterError(
-          'AlignedTooltipArea operation requested with a context that does not '
-          'include a AlignedTooltipArea.\n Make sure you wrapped your '
-          'AlignedTooltipEntry widgets inside a AlignedTooltipArea',
-        );
-      }
-      return true;
-    }());
-
-    return scope!.data;
-  }
-
-  /// Returns the state of the closest [AlignedTooltipArea] ancestor, or null
-  /// if there is none.
-  static AlignedTooltipAreaState? maybeOf(BuildContext context) {
-    final scope = context
-        .dependOnInheritedWidgetOfExactType<InheritedTooltipArea>();
-
-    return scope?.data;
-  }
-
   @override
   State<AlignedTooltipArea> createState() => AlignedTooltipAreaState();
 }
@@ -125,6 +96,22 @@ class AlignedTooltipArea extends StatefulWidget {
 /// fancy logic, would cause this parent to rebuild again. To avoid that, we
 /// instead update the listeners and they then only update their state.
 class AlignedTooltipAreaState extends State<AlignedTooltipArea> {
+  /// The state of the closest [AlignedTooltipArea] ancestor of [context].
+  static AlignedTooltipAreaState of(BuildContext context) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<InheritedTooltipArea>();
+
+    if (scope == null) {
+      throw FlutterError(
+        'An AlignedTooltipEntry needs an AlignedTooltipArea above it.\n'
+        'The context of the entry does not include one. Wrap the part of the '
+        'page that contains the entry in an AlignedTooltipArea, or use an '
+        'AlignedTooltip, which does not need one.',
+      );
+    }
+    return scope.data;
+  }
+
   /// The tooltip currently shown by this area, if any.
   var entry = ValueNotifier<Widget?>(null);
 
@@ -168,8 +155,8 @@ class AlignedTooltipAreaState extends State<AlignedTooltipArea> {
   Widget build(BuildContext context) {
     return InheritedTooltipArea(
       data: this,
-      // This Builder allows direct children to call `AlignedTooltipArea.of`
-      // without requiring a builder themselves.
+      // This Builder allows direct children to find this area without requiring a
+      // builder themselves.
       child: Builder(
         builder: (context) {
           return widget.builder(
