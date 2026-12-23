@@ -295,6 +295,56 @@ void main() {
       );
     });
 
+    testWidgets('can be changed while the tooltip is open', (tester) async {
+      final other = ScrollController();
+      addTearDown(other.dispose);
+      Widget build(ScrollController? tooltipScrollController) {
+        return MaterialApp(
+          home: ListView(
+            controller: scrollController,
+            children: [
+              SizedBox(
+                height: 300,
+                child: ListView(
+                  controller: other,
+                  scrollDirection: Axis.horizontal,
+                  children: const [SizedBox(width: 1000)],
+                ),
+              ),
+              Center(
+                child: AlignedTooltip(
+                  controller: controller,
+                  scrollController: tooltipScrollController,
+                  content: content(const Size(100, 400)),
+                  child: target(),
+                ),
+              ),
+              const SizedBox(height: 1000),
+            ],
+          ),
+        );
+      }
+
+      await tester.pumpWidget(build(null));
+      await show(tester);
+      // The space below the target, minus the tail and the margin.
+      expect(
+        tester.getRect(contentFinder),
+        const Rect.fromLTRB(350, 356, 450, 592),
+      );
+      for (final (next, height) in [
+        (scrollController, 400),
+        // It does not scroll in the direction of the tooltip.
+        (other, 236),
+        (scrollController, 400),
+        (null, 236),
+      ]) {
+        await tester.pumpWidget(build(next));
+        await tester.pump();
+        expect(tester.getRect(contentFinder).height, height);
+      }
+    });
+
     testWidgets('of a horizontal list gives space on both sides', (
       tester,
     ) async {
@@ -515,10 +565,12 @@ void main() {
       double tailLength = 16,
       double tailBaseWidth = 32,
       double elevation = 4,
-      BorderRadius borderRadius = BorderRadius.zero,
+      BorderRadiusGeometry borderRadius = BorderRadius.zero,
       Shadow? shadow,
-      EdgeInsets margin = const EdgeInsets.all(8),
+      EdgeInsetsGeometry margin = const EdgeInsets.all(8),
       AxisDirection direction = AxisDirection.down,
+      TextDirection? textDirection,
+      TailBuilder tailBuilder = AlignedTooltipInterface.defaultTailBuilder,
     }) {
       return app(
         AlignedTooltip(
@@ -531,13 +583,18 @@ void main() {
           shadow: shadow,
           margin: margin,
           preferredDirection: direction,
+          textDirection: textDirection,
+          tailBuilder: tailBuilder,
           content: content(),
           child: target(),
         ),
       );
     }
 
+    /// Only one property changes at a time, compared to [build].
     Future<Rect> update(Widget widget) async {
+      await tester.pumpWidget(build());
+      await tester.pump();
       await tester.pumpWidget(widget);
       await tester.pump();
       return tester.getRect(contentFinder);
@@ -563,6 +620,15 @@ void main() {
       await update(build(direction: AxisDirection.up)),
       const Rect.fromLTWH(350, 224, 100, 40),
     );
+    const start = EdgeInsetsDirectional.only(start: 380);
+    expect(
+      await update(build(margin: start, textDirection: TextDirection.ltr)),
+      const Rect.fromLTWH(380, 336, 100, 40),
+    );
+    expect(
+      await update(build(margin: start, textDirection: TextDirection.rtl)),
+      const Rect.fromLTWH(320, 336, 100, 40),
+    );
 
     await update(build());
     const corner = Offset(351, 337);
@@ -580,6 +646,23 @@ void main() {
         ..shadow()
         ..path(excludes: const [corner]),
     );
+    const start10 = BorderRadiusDirectional.only(topStart: Radius.circular(10));
+    for (final direction in TextDirection.values) {
+      await tester.pumpWidget(
+        build(borderRadius: start10, textDirection: direction),
+      );
+      await tester.pump();
+      expect(
+        bubble,
+        direction == TextDirection.ltr
+            ? (paints
+              ..shadow()
+              ..path(excludes: const [corner]))
+            : (paints
+              ..shadow()
+              ..path(includes: const [corner])),
+      );
+    }
     await update(build(tailBaseWidth: 10));
     expect(
       bubble,
@@ -587,8 +670,251 @@ void main() {
         ..shadow()
         ..path(excludes: const [besideTail]),
     );
-    await update(build(elevation: 9, shadow: const Shadow(color: Colors.red)));
-    expect(bubble, paints..shadow(elevation: 9, color: Colors.red));
+    await update(build(tailBuilder: (tip, a, b) => Path()));
+    expect(
+      bubble,
+      paints
+        ..shadow()
+        ..path(includes: const [corner], excludes: const [besideTail]),
+    );
+    await update(build(elevation: 9));
+    expect(bubble, paints..shadow(elevation: 9));
+    await update(build(shadow: const Shadow(color: Colors.red)));
+    expect(bubble, paints..shadow(elevation: 4, color: Colors.red));
+  });
+
+  group('the tail', () {
+    test('gets narrow in its middle with the bezier tail builder', () {
+      for (final flip in [false, true]) {
+        Offset at(double along, double depth) =>
+            flip ? Offset(depth, along) : Offset(along, depth);
+
+        final path = AlignedTooltipInterface.defaultBezierTailBuilder(
+          at(50, 0),
+          at(40, 20),
+          at(60, 20),
+        );
+        expect(path.contains(at(50, 10)), isTrue);
+        expect(path.contains(at(48, 10)), isFalse);
+        expect(path.contains(at(52, 10)), isFalse);
+        expect(path.contains(at(42, 19.9)), isTrue);
+        expect(path.contains(at(58, 19.9)), isTrue);
+      }
+    });
+
+    for (final direction in AxisDirection.values) {
+      testWidgets(
+          'is left out if there is no space between the corners '
+          '(${direction.name})', (tester) async {
+        final tips = <Offset>[];
+        await tester.pumpWidget(
+          app(
+            AlignedTooltip(
+              controller: controller,
+              preferredDirection: direction,
+              borderRadius: BorderRadius.circular(30),
+              tailBuilder: (tip, a, b) {
+                tips.addAll([tip, a, b]);
+                return AlignedTooltipInterface.defaultTailBuilder(tip, a, b);
+              },
+              content: content(const Size(40, 40)),
+              child: target(),
+            ),
+          ),
+        );
+        await show(tester);
+        expect(tester.takeException(), isNull);
+        expect(tips.toSet(), {Offset.zero});
+      });
+    }
+
+    // All different, to notice if one of them is mixed up.
+    const borderRadius = BorderRadius.only(
+      topLeft: Radius.elliptical(5, 6),
+      topRight: Radius.elliptical(15, 8),
+      bottomLeft: Radius.elliptical(20, 10),
+      bottomRight: Radius.elliptical(25, 4),
+    );
+
+    // It is as wide as the space between the corners, centered on the target,
+    // and cut off at the corners.
+    for (final (direction, from, to) in const [
+      (AxisDirection.down, Offset(50 - 40, 0), Offset(100 - 15, 0)),
+      (AxisDirection.up, Offset(50 - 27.5, 40), Offset(100 - 25, 40)),
+      (AxisDirection.right, Offset(0, 20 - 12), Offset(0, 40 - 10)),
+      (AxisDirection.left, Offset(100, 8), Offset(100, 20 + 14)),
+    ]) {
+      testWidgets(
+          'ends at the corners if it is very wide '
+          '(${direction.name})', (tester) async {
+        late List<Offset> points;
+        await tester.pumpWidget(
+          app(
+            AlignedTooltip(
+              controller: controller,
+              preferredDirection: direction,
+              borderRadius: borderRadius,
+              tailBaseWidth: 500,
+              tailBuilder: (tip, a, b) {
+                points = [a, b];
+                return Path();
+              },
+              content: content(),
+              child: target(),
+            ),
+          ),
+        );
+        await show(tester);
+        expect(points, unorderedEquals([from, to]));
+      });
+    }
+
+    for (final (direction, topLeft, tip, from, to) in const [
+      // In the middle of the screen, it is centered on the target.
+      (
+        AxisDirection.down,
+        Offset(380, 280),
+        Offset(400, 320),
+        Offset(384, 336),
+        Offset(416, 336),
+      ),
+      (
+        AxisDirection.up,
+        Offset(380, 280),
+        Offset(400, 280),
+        Offset(384, 264),
+        Offset(416, 264),
+      ),
+      // 40 high minus the corners, which leaves less than its width of 32.
+      (
+        AxisDirection.right,
+        Offset(380, 280),
+        Offset(420, 300),
+        Offset(436, 288),
+        Offset(436, 310),
+      ),
+      (
+        AxisDirection.left,
+        Offset(380, 280),
+        Offset(380, 300),
+        Offset(364, 288),
+        Offset(364, 314),
+      ),
+      // Near the edges of the screen, it stays between the rounded corners.
+      (
+        AxisDirection.down,
+        Offset(-10, 280),
+        Offset(10, 320),
+        Offset(8 + 5, 336),
+        Offset(8 + 5 + 16, 336),
+      ),
+      (
+        AxisDirection.down,
+        Offset(770, 280),
+        Offset(790, 320),
+        Offset(792 - 15 - 16, 336),
+        Offset(792 - 15, 336),
+      ),
+      (
+        AxisDirection.up,
+        Offset(-10, 280),
+        Offset(10, 280),
+        Offset(8 + 20, 264),
+        Offset(8 + 20 + 16, 264),
+      ),
+      (
+        AxisDirection.up,
+        Offset(770, 280),
+        Offset(790, 280),
+        Offset(792 - 25 - 16, 264),
+        Offset(792 - 25, 264),
+      ),
+      (
+        AxisDirection.right,
+        Offset(380, -10),
+        Offset(420, 10),
+        Offset(436, 8 + 6),
+        Offset(436, 8 + 6 + 12),
+      ),
+      (
+        AxisDirection.right,
+        Offset(380, 570),
+        Offset(420, 590),
+        Offset(436, 592 - 10 - 12),
+        Offset(436, 592 - 10),
+      ),
+      (
+        AxisDirection.left,
+        Offset(380, -10),
+        Offset(380, 10),
+        Offset(364, 8 + 8),
+        Offset(364, 8 + 8 + 14),
+      ),
+      (
+        AxisDirection.left,
+        Offset(380, 570),
+        Offset(380, 590),
+        Offset(364, 592 - 4 - 14),
+        Offset(364, 592 - 4),
+      ),
+    ]) {
+      testWidgets('starts between the corners (${direction.name}, $topLeft)', (
+        tester,
+      ) async {
+        late List<Offset> points;
+        await tester.pumpWidget(
+          app(
+            topLeft: topLeft,
+            AlignedTooltip(
+              controller: controller,
+              preferredDirection: direction,
+              borderRadius: borderRadius,
+              tailBuilder: (tip, a, b) {
+                points = [tip, a, b];
+                return Path();
+              },
+              content: content(),
+              child: target(),
+            ),
+          ),
+        );
+        await show(tester);
+        // The points are relative to the bubble.
+        final origin = tester.getTopLeft(contentFinder);
+        expect(origin + points[0], tip);
+        expect(
+          [
+            origin + points[1],
+            origin + points[2],
+          ],
+          unorderedEquals([from, to]),
+        );
+      });
+    }
+  });
+
+  testWidgets('content that takes all the space goes where it would fit', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(
+        topLeft: const Offset(380, 550),
+        AlignedTooltip(
+          controller: controller,
+          // This is as high as possible, but it only needs 40 pixels.
+          content: Column(
+            key: const Key('column'),
+            children: [content()],
+          ),
+          child: target(),
+        ),
+      ),
+    );
+    await show(tester);
+    expect(
+      tester.getRect(find.byKey(const Key('column'))),
+      const Rect.fromLTRB(350, 8, 450, 550 - 16),
+    );
   });
 
   testWidgets('the render objects describe their geometry', (tester) async {

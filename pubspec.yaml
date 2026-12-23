@@ -2,7 +2,7 @@ name: aligned_tooltip
 description: >-
   A tooltip that shows any widget as content, aligned to its target along any
   axis, with automatic fallback to the opposite side when space runs out.
-version: 0.0.5
+version: 0.0.6
 homepage: https://github.com/KevinVan720/aligned_tooltip
 repository: https://github.com/KevinVan720/aligned_tooltip
 issue_tracker: https://github.com/KevinVan720/aligned_tooltip/issues
@@ -34,6 +34,7 @@ dev_dependencies:
   flutter_lints: ">=5.0.0 <7.0.0"
   flutter_test:
     sdk: flutter
+  leak_tracker: ">=10.0.7 <12.0.0"
   leak_tracker_flutter_testing: ^3.0.8
 
 flutter:

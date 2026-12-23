@@ -21,8 +21,8 @@ Tooltips that show any widget, on any side of their target.
 
 | Your app imports | Version |
 | --- | --- |
-| `package:material_ui/material_ui.dart` (Flutter 3.47 or later) | `aligned_tooltip: ^0.1.4` |
-| `package:flutter/material.dart` | `aligned_tooltip: ^0.0.5` |
+| `package:material_ui/material_ui.dart` (Flutter 3.47 or later) | `aligned_tooltip: ^0.1.5` |
+| `package:flutter/material.dart` | `aligned_tooltip: ^0.0.6` |
 
 The two libraries have separate themes, so with the wrong version the tooltips do not use the theme of your app.
 
@@ -108,6 +108,8 @@ class _OnboardingState extends State<Onboarding> {
 ```
 
 To open a tooltip together with its page, call `showTooltip` after the first frame.
+
+`showTooltip` and `hideTooltip` return a `Future` that completes when the tooltip is open or closed. If you show and hide it in quick succession, the last call wins.
 
 The controller is a `ValueNotifier` of the `TooltipStatus`, so you can listen to it. If you only want to know when the tooltip opens or closes, use the `onShow` and `onDismiss` callbacks.
 

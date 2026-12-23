@@ -41,6 +41,46 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('while visible is reported to its controller', (tester) async {
+      final controller = AlignedTooltipController();
+      addTearDown(controller.dispose);
+      final statuses = <TooltipStatus>[];
+      controller.addListener(() => statuses.add(controller.value));
+      for (var i = 0; i < 2; i++) {
+        await tester.pumpWidget(
+          app(
+            AlignedTooltip(
+              controller: controller,
+              content: content(),
+              child: target(),
+            ),
+          ),
+        );
+        await show(tester, controller);
+        await tester.pumpWidget(app(const SizedBox()));
+        await tester.pump();
+        expect(contentFinder, findsNothing);
+      }
+      expect(statuses, [
+        TooltipStatus.isShowing,
+        TooltipStatus.isHidden,
+        TooltipStatus.isShowing,
+        TooltipStatus.isHidden,
+      ]);
+    });
+
+    testWidgets('together with its controller', (tester) async {
+      await tester.pumpWidget(app(const _Page()));
+      final controller =
+          tester.state<_PageState>(find.byType(_Page)).controller;
+      await show(tester, controller);
+      expect(contentFinder, findsOneWidget);
+      await tester.pumpWidget(app(const SizedBox()));
+      await tester.pump();
+      expect(contentFinder, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('while a hide timer is pending', (tester) async {
       await tester.pumpWidget(
         app(AlignedTooltip(content: content(), child: target())),
@@ -297,6 +337,35 @@ void main() {
       expect(second.value, TooltipStatus.isHidden);
     });
 
+    testWidgets('with and without a controller', (tester) async {
+      final controller = AlignedTooltipController();
+      addTearDown(controller.dispose);
+      Widget build(AlignedTooltipController? controller) {
+        return app(
+          AlignedTooltip(
+            controller: controller,
+            content: content(),
+            child: target(),
+          ),
+        );
+      }
+
+      // Its own controller is disposed when it is replaced, or with the tooltip.
+      for (final given in [null, controller, null]) {
+        await tester.pumpWidget(build(given));
+        if (given != null) {
+          await show(tester, given);
+        } else {
+          await tester.longPress(find.byKey(targetKey));
+          await tester.pump(kFadeIn);
+        }
+        expect(contentFinder, findsOneWidget);
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pump();
+        expect(contentFinder, findsNothing);
+      }
+    });
+
     testWidgets('switching between modal and non-modal', (tester) async {
       final controller = AlignedTooltipController();
       addTearDown(controller.dispose);
@@ -461,4 +530,31 @@ void main() {
       handle.dispose();
     });
   });
+}
+
+/// A page that owns the controller of its tooltip.
+class _Page extends StatefulWidget {
+  const _Page();
+
+  @override
+  State<_Page> createState() => _PageState();
+}
+
+class _PageState extends State<_Page> {
+  final controller = AlignedTooltipController();
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlignedTooltip(
+      controller: controller,
+      content: content(),
+      child: target(),
+    );
+  }
 }
