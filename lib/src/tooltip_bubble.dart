@@ -436,7 +436,7 @@ class RenderTooltipBubble extends RenderProxyBox {
       case AxisDirection.right:
         final baseLength = math.min(
           tailBaseWidth,
-          (rect.bottom - rect.top) - (radius.topLeft.y + radius.topRight.y),
+          (rect.bottom - rect.top) - (radius.topLeft.y + radius.bottomLeft.y),
         );
 
         final halfBaseLength = baseLength / 2;

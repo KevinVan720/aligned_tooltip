@@ -228,6 +228,16 @@ void main() {
     expect(colorAt(const Offset(400, 336)), background);
   });
 
+  testWidgets('a border with a width of 1 stays inside of the bubble', (
+    tester,
+  ) async {
+    await show(tester, build(borderSide: const BorderSide(color: borderColor)));
+    final colorAt = await capture(tester);
+    expect(colorAt(const Offset(349, 356)), page);
+    expect(colorAt(const Offset(350, 356)), borderColor);
+    expect(colorAt(const Offset(351, 356)), background);
+  });
+
   testWidgets('can be changed while the tooltip is open', (tester) async {
     await show(tester, build(borderSide: BorderSide.none));
     final bubble = tester.renderObject(find.byType(TooltipBubble));

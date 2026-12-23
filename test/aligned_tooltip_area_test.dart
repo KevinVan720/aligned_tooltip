@@ -321,6 +321,79 @@ void main() {
     expect(dismissed, ['first', 'second']);
   });
 
+  testWidgets('a replaced entry does not come back', (tester) async {
+    final first = AlignedTooltipController();
+    addTearDown(first.dispose);
+    final second = AlignedTooltipController();
+    addTearDown(second.dispose);
+    Widget entry(String name, AlignedTooltipController controller) {
+      return AlignedTooltipEntry(
+        controller: controller,
+        waitDuration: const Duration(seconds: 1),
+        content: Text(name),
+        child: const SizedBox(width: 40, height: 40),
+      );
+    }
+
+    await tester.pumpWidget(
+      area([
+        Positioned(left: 100, top: 280, child: entry('first', first)),
+        Positioned(left: 600, top: 280, child: entry('second', second)),
+      ]),
+    );
+    first.showTooltip(immediately: true);
+    await pumpFor(tester, const Duration(milliseconds: 300));
+    expect(find.text('first'), findsOneWidget);
+
+    // The first one is asked for again, but the second one is faster.
+    first.showTooltip();
+    second.showTooltip(immediately: true);
+    await pumpFor(tester, const Duration(seconds: 2));
+    expect(find.text('first'), findsNothing);
+    expect(find.text('second'), findsOneWidget);
+    expect(first.value, TooltipStatus.isHidden);
+  });
+
+  test('an entry has the same defaults as a tooltip', () {
+    List<Object?> defaults(AlignedTooltipInterface tooltip) => [
+      tooltip.controller,
+      tooltip.onDismiss,
+      tooltip.onShow,
+      tooltip.isModal,
+      tooltip.waitDuration,
+      tooltip.showDuration,
+      tooltip.triggerMode,
+      tooltip.barrierDismissible,
+      tooltip.barrierColor,
+      tooltip.barrierBuilder,
+      tooltip.enableFeedback,
+      tooltip.hoverShowDuration,
+      tooltip.fadeInDuration,
+      tooltip.fadeOutDuration,
+      tooltip.curve,
+      tooltip.reverseCurve,
+      tooltip.preferredDirection,
+      tooltip.margin,
+      tooltip.offset,
+      tooltip.elevation,
+      tooltip.borderRadius,
+      tooltip.borderSide,
+      tooltip.tailLength,
+      tooltip.tailBaseWidth,
+      tooltip.tailBuilder,
+      tooltip.animatedTransitionBuilder,
+      tooltip.textDirection,
+      tooltip.backgroundColor,
+      tooltip.shadow,
+      tooltip.showWhenUnlinked,
+      tooltip.scrollController,
+      tooltip.semanticsActionLabel,
+    ];
+    const tooltip = AlignedTooltip(content: SizedBox(), child: SizedBox());
+    const entry = AlignedTooltipEntry(content: SizedBox(), child: SizedBox());
+    expect(defaults(entry), defaults(tooltip));
+  });
+
   testWidgets('disposing the visible entry removes the tooltip', (
     tester,
   ) async {

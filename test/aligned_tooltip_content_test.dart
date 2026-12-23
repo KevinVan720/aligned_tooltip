@@ -138,6 +138,22 @@ void main() {
         expect(dismissed, 1);
       });
 
+      testWidgets('a press closes it on release, also if a mouse was over it '
+          'the last time', (tester) async {
+        await tester.pumpWidget(build(content()));
+        await show(tester);
+        final mouse = await hover(tester, tester.getCenter(contentFinder));
+        controller.hideTooltip(immediately: true);
+        await tester.pump();
+        await mouse.moveTo(Offset.zero);
+        await tester.pump();
+        await show(tester);
+        await press(tester, tester.getCenter(contentFinder));
+        await tester.pumpAndSettle(const Duration(milliseconds: 200));
+        expect(contentFinder, findsNothing);
+        expect(dismissed, 2);
+      });
+
       testWidgets('it can be scrolled', (tester) async {
         final scroll = ScrollController();
         addTearDown(scroll.dispose);
@@ -311,6 +327,24 @@ void main() {
       );
       expect(IconTheme.of(contentContext).color, dark.iconTheme.color);
       expect(bubbleColor(tester), dark.cardColor);
+    });
+
+    testWidgets('the theme of the target after it changed', (tester) async {
+      // The same widget, so that only its theme changes.
+      final tooltip = AlignedTooltip(
+        controller: controller,
+        content: contextContent,
+        child: target(),
+      );
+      Widget build(ThemeData data) => app(Theme(data: data, child: tooltip));
+      await tester.pumpWidget(build(ThemeData.light()));
+      await show(tester);
+      expect(Theme.of(contentContext).brightness, Brightness.light);
+
+      await tester.pumpWidget(build(ThemeData.dark()));
+      await tester.pump();
+      expect(Theme.of(contentContext).brightness, Brightness.dark);
+      expect(bubbleColor(tester), ThemeData.dark().cardColor);
     });
 
     testWidgets('the theme of the target in an area', (tester) async {

@@ -2,7 +2,7 @@ name: aligned_tooltip
 description: >-
   A tooltip that shows any widget as content, aligned to its target along any
   axis, with automatic fallback to the opposite side when space runs out.
-version: 0.1.4
+version: 0.1.5
 homepage: https://github.com/KevinVan720/aligned_tooltip
 repository: https://github.com/KevinVan720/aligned_tooltip
 issue_tracker: https://github.com/KevinVan720/aligned_tooltip/issues

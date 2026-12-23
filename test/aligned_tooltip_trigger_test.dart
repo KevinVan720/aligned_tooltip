@@ -147,6 +147,22 @@ void main() {
       expect(dismissed, 1);
     });
 
+    testWidgets('a second long press on the target opens it again', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app(AlignedTooltip(content: content(), child: target())),
+      );
+      for (var i = 0; i < 2; i++) {
+        await tester.longPress(find.byKey(targetKey));
+        await tester.pump(kFadeIn);
+        expect(contentFinder, findsOneWidget);
+        expect(contentOpacity(tester), 1);
+      }
+      await pumpFor(tester, const Duration(seconds: 2));
+      expect(contentFinder, findsNothing);
+    });
+
     testWidgets('fades in again when re-shown after an immediate dismissal', (
       tester,
     ) async {
@@ -582,26 +598,36 @@ void main() {
       expect(contentFinder, findsNothing);
     });
 
-    testWidgets('re-entering before the hide delay keeps the tooltip', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        app(AlignedTooltip(content: content(), child: target())),
-      );
+    for (final waitDuration in const [
+      Duration.zero,
+      Duration(milliseconds: 300),
+    ]) {
+      testWidgets('re-entering before the hide delay keeps the tooltip '
+          '(waitDuration: ${waitDuration.inMilliseconds} ms)', (tester) async {
+        await tester.pumpWidget(
+          app(
+            AlignedTooltip(
+              waitDuration: waitDuration,
+              content: content(),
+              child: target(),
+            ),
+          ),
+        );
 
-      final center = tester.getCenter(find.byKey(targetKey));
-      final gesture = await hover(tester, center);
-      await pumpShowTimer(tester);
-      await tester.pump(kFadeIn);
+        final center = tester.getCenter(find.byKey(targetKey));
+        final gesture = await hover(tester, center);
+        await pumpFor(tester, const Duration(seconds: 1));
+        expect(contentOpacity(tester), 1.0);
 
-      await gesture.moveTo(const Offset(10, 10));
-      await tester.pump(const Duration(milliseconds: 50));
-      await gesture.moveTo(center);
-      await pumpShowTimer(tester);
-      await pumpFor(tester, const Duration(seconds: 1));
-      expect(contentFinder, findsOneWidget);
-      expect(contentOpacity(tester), 1.0);
-    });
+        await gesture.moveTo(const Offset(10, 10));
+        await tester.pump(const Duration(milliseconds: 50));
+        await gesture.moveTo(center);
+        for (var i = 0; i < 50; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+          expect(contentOpacity(tester), 1.0);
+        }
+      });
+    }
 
     testWidgets('modal tooltips are not shown on hover', (tester) async {
       await tester.pumpWidget(

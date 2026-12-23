@@ -124,6 +124,38 @@ void main() {
       });
     }
 
+    testWidgets('get another action if the tooltip changes', (tester) async {
+      for (final triggerMode in [
+        TooltipTriggerMode.longPress,
+        TooltipTriggerMode.tap,
+        TooltipTriggerMode.longPress,
+      ]) {
+        await tester.pumpWidget(app(tooltip(triggerMode: triggerMode)));
+        final data = dataOf('Target');
+        final opensOnTap = triggerMode == TooltipTriggerMode.tap;
+        expect(data.hasAction(SemanticsAction.tap), opensOnTap);
+        expect(data.hasAction(SemanticsAction.longPress), !opensOnTap);
+      }
+    });
+
+    testWidgets('get another name of the action on iOS', (tester) async {
+      for (final label in ['More', 'Details']) {
+        await tester.pumpWidget(
+          app(
+            AlignedTooltip(
+              semanticsActionLabel: label,
+              content: content(),
+              child: const Text('Target'),
+            ),
+          ),
+        );
+        final id = CustomSemanticsAction.getIdentifier(
+          CustomSemanticsAction(label: label),
+        );
+        expect(dataOf('Target').customSemanticsActionIds, [id]);
+      }
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
     testWidgets('open a tooltip that stays open, and close it again', (
       tester,
     ) async {
@@ -597,7 +629,9 @@ void main() {
       await show(tester);
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pump();
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      // Other keys are left to the app.
+      expect(await tester.sendKeyEvent(LogicalKeyboardKey.enter), isFalse);
+      expect(await tester.sendKeyEvent(LogicalKeyboardKey.escape), isTrue);
       await tester.pumpAndSettle();
       expect(contentFinder, findsNothing);
       expect(dismissed, 1);

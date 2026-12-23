@@ -209,6 +209,25 @@ void main() {
       expect(rect, const Rect.fromLTWH(8, 336, 784, 40));
     });
 
+    for (final (direction, rect) in const [
+      (AxisDirection.down, Rect.fromLTRB(8, 336, 792, 592)),
+      (AxisDirection.up, Rect.fromLTRB(8, 8, 792, 264)),
+      (AxisDirection.left, Rect.fromLTRB(8, 8, 364, 592)),
+      (AxisDirection.right, Rect.fromLTRB(436, 8, 792, 592)),
+    ]) {
+      testWidgets('content that is too large fills the space on its side '
+          '(${direction.name})', (tester) async {
+        expect(
+          await showTooltipAt(
+            tester,
+            preferredDirection: direction,
+            contentSize: const Size(900, 900),
+          ),
+          rect,
+        );
+      });
+    }
+
     testWidgets('asymmetric margins', (tester) async {
       const margin = EdgeInsets.fromLTRB(30, 8, 4, 8);
       final right = await showTooltipAt(
